@@ -1157,7 +1157,7 @@ function dicaReacHTML(x, pode){
   return `<div class="rbar dreac">
     ${rs.map(r => `<button class="rchip" ${pode ? `data-dreac="${x.pessoa_id}" data-em="${r.emoji}"` : "disabled"} aria-pressed="${!!r.minha}"><span>${r.emoji}</span><span class="tnum">${r.total}</span></button>`).join("")}
     ${pode ? `<button class="rchip radd" data-dtray="${x.pessoa_id}" aria-expanded="${aberto}" aria-label="Reagir às dicas de ${esc(x.nome)}">${EVI.reagir}${rs.length ? "" : "<span>Reagir</span>"}</button>` : ""}
-    ${txt && !pode ? `<span class="rquem">${esc(txt)}</span>` : ""}
+    ${txt ? `<span class="rquem">${esc(txt)}</span>` : ""}
   </div>
   ${aberto ? `<div class="rtray" role="group" aria-label="Escolha uma reação">${EMOJIS.map(em => `<button data-dreac="${x.pessoa_id}" data-em="${em}" aria-pressed="${minha === em}" aria-label="Reagir com ${em}">${em}</button>`).join("")}</div>` : ""}`;
 }
