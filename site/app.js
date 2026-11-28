@@ -101,7 +101,7 @@ function renderNav(){
 }
 $("#nav").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if(b) go(b.dataset.tab); });
 function go(t){
-  if(t !== "evento" && typeof fecharPapel === "function") fecharPapel();
+  if(t !== "evento" && typeof fecharPapel === "function"){ fecharPapel(); EV.dicaAberta = null; }
   if(t !== "evento" && typeof sairCanalEvento === "function") sairCanalEvento();
   S.tab = t; if(String(t).startsWith("eq:")) S.eq.sec = t.slice(3);
   window.scrollTo(0,0); render();
@@ -1180,11 +1180,15 @@ function dicasHTML(e){
       acao = `<div class="dicacard"><div class="dicatopo"><p class="label">Suas dicas</p><button class="textbtn" id="dicasAlt">Alterar</button></div><p class="dicatxt">${esc(d.minha)}</p>${eu ? dicaReacHTML(eu, false) : ""}</div>`;
     }
   }
-  const lista = outros.length ? `<div class="dlista">${outros.map(x => `<div class="drow"><b>${esc(x.nome)}</b><p>${esc(x.texto)}</p>${dicaReacHTML(x, !!d.inscrito)}</div>`).join("")}</div>`
+  /* todas as dicas ficam fechadas do mesmo jeito: abrir só a de quem a pessoa tirou entregaria o par.
+     A de quem ela tirou também aparece dentro do papel, quando ela desdobra. */
+  const lista = outros.length ? `<div class="dlista">${outros.map(x => { const ab = EV.dicaAberta === x.pessoa_id;
+      return `<div class="drow${ab ? " ab" : ""}"><button class="dtog" data-dabre="${x.pessoa_id}" aria-expanded="${ab}"><b>${esc(x.nome)}</b><span class="dtog-r">${ab ? "Ocultar" : "Ver dicas"}</span></button>
+        ${ab ? `<p>${esc(x.texto)}</p>${dicaReacHTML(x, !!d.inscrito)}` : ""}</div>`; }).join("")}</div>`
     : `<p class="mvazio">As dicas aparecem aqui conforme os participantes escrevem.</p>`;
   const faltam = d.faltam || [];
   return `<section class="mesa dicas"><h2 class="evsec">Dicas para o presente</h2>
-    <p class="mintro">${DICAS_GUIA} Todos os participantes veem as dicas${d.inscrito ? ", e quem tirar você usa as suas" : ""}.</p>
+    <p class="mintro">${DICAS_GUIA} ${d.inscrito ? "Quem tirar você usa as suas. As dicas de quem você tirou aparecem no seu papel; as dos outros ficam fechadas, toque num nome para abrir." : "Toque num nome para ver as dicas."}</p>
     ${acao}
     <div class="dprog"><span class="tnum">${feitos} de ${total}</span> já escreveram</div>
     ${lista}
@@ -1211,7 +1215,7 @@ function avisoAmigo(){
   </section>`;
 }
 function fecharPapel(){ clearTimeout(AM.t); AM.t = null; if(AM.aberto){ AM.aberto = false; const p = $("#amPapel"); if(p){ p.classList.remove("aberto"); p.setAttribute("aria-expanded", "false"); const n = $("#amNome"); if(n) n.setAttribute("aria-hidden", "true"); } const d = $("#amDicas"); if(d) d.hidden = true; } clearInterval(AM.iv); const st = $("#amSt"); if(st) st.textContent = "Toque no papel para desdobrar"; const oc = $("#amOcultar"); if(oc) oc.hidden = true; }
-document.addEventListener("visibilitychange", () => { if(document.visibilityState !== "visible") fecharPapel(); });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState !== "visible"){ fecharPapel(); if(EV.dicaAberta){ EV.dicaAberta = null; if(S.tab === "evento") render(); } } });
 /* papel dobrado em quatro: cada quarto mostra o seu pedaço da folha inteira */
 function papelHTML(am){
   const dentro = `<span class="papel-in"><span class="papel-over">Você tirou</span><span class="papel-nome">${esc(am.nome || "")}</span></span>`;
@@ -1341,6 +1345,7 @@ function bindDicas(id){
   };
   const al = $("#dicasAlt"); if(al) al.onclick = () => { EV.dicasEdit = true; EV.dicasTxt = EV.dicas.minha; render(); const x = $("#dicasTxt"); x && x.focus(); };
   const ca = $("#dicasCanc"); if(ca) ca.onclick = () => { EV.dicasEdit = false; EV.dicasTxt = null; render(); };
+  $$("#view [data-dabre]").forEach(b => b.onclick = () => { EV.dicaAberta = EV.dicaAberta === b.dataset.dabre ? null : b.dataset.dabre; EV.dicaTray = null; render(); });
   $$("#view [data-dtray]").forEach(b => b.onclick = () => { EV.dicaTray = EV.dicaTray === b.dataset.dtray ? null : b.dataset.dtray; render(); });
   $$("#view [data-dreac]").forEach(b => b.onclick = async () => {
     const dono = b.dataset.dreac, em = b.dataset.em; EV.dicaTray = null;
@@ -1361,7 +1366,7 @@ const EV = { id: null, volta: null, mural: null, reac: [], quem: [], rascunho: "
 const muralContaHTML = e => e.nc ? `<span class="mcount">${plural(e.nc, "comentário", "comentários")}</span>` : "";
 const podeEscrever = () => (!!(S.aluno || S.equipe) && !(S.visitante && !S.equipe)) || suspensoApp();
 function abrirEvento(id){
-  if(EV.id !== id){ EV.mural = null; EV.reac = []; EV.quem = []; EV.rascunho = ""; EV.mesa = null; EV.mesaSel = null; EV.mesaTxt = ""; EV.mesaEdit = false; EV.extraOn = false; EV.extraSel = null; EV.extraTxt = ""; EV.dicas = null; EV.dicasEdit = false; EV.dicasTxt = null; EV.dicaTray = null; EV.amigo = null; EV.amigoTopo = null; } EV.tray = false; fecharPapel();
+  if(EV.id !== id){ EV.mural = null; EV.reac = []; EV.quem = []; EV.rascunho = ""; EV.mesa = null; EV.mesaSel = null; EV.mesaTxt = ""; EV.mesaEdit = false; EV.extraOn = false; EV.extraSel = null; EV.extraTxt = ""; EV.dicas = null; EV.dicasEdit = false; EV.dicasTxt = null; EV.dicaTray = null; EV.dicaAberta = null; EV.amigo = null; EV.amigoTopo = null; } EV.tray = false; fecharPapel();
   EV.id = id; if(S.tab !== "evento") EV.volta = S.tab;
   go("evento");
   loadEventoPag().then(() => { if(S.tab === "evento" && EV.id === id) render(); });
