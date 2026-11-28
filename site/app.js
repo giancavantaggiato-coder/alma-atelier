@@ -715,6 +715,7 @@ function viewHoje(){
 /* ---------- Aluno suspenso / ex-aluno (acesso reduzido) ---------- */
 /* ex-aluno e aluno suspenso com acesso ao app também se inscrevem em eventos */
 const podeInscrever = () => !!S.aluno || !!(S.visitante && !S.equipe);
+const suspensoApp = () => !!(S.visitante && !S.equipe && S.visitante.vinculo === "pausado");
 const rotuloV = () => S.visitante && S.visitante.vinculo === "pausado" ? "Aluno suspenso" : "Ex-aluno";
 async function loadVisitante(){
   const de = addDays(new Date(), -60), ate = addDays(new Date(), 120);
@@ -737,7 +738,7 @@ function viewHojeV(){
   ${avisoDicas()}
   <div class="live" aria-disabled="true">${!live && horaDoVinho() ? `<span class="brinde" aria-hidden="true">${ICO_BRINDE}</span>` : `<span class="dot"></span>`}<span>${live ? `${plural(live,"aluno","alunos")} no atelier agora` : horaDoVinho() ? "Provavelmente brindando" : "Ninguém no atelier agora"}</span></div>
   <section class="tile wide next v-aviso"><div class="tl"><h2 class="tt">${rotuloV()}</h2><span class="chip">Acesso reduzido</span></div>
-    <p class="sub">${S.visitante.vinculo === "pausado" ? "Sua matrícula está suspensa. Você acompanha a agenda do atelier e pode se inscrever nos eventos; marcar aulas e reposições voltam quando a matrícula for reativada." : "Você acompanha a agenda do atelier e pode se inscrever nos eventos. Marcar aulas e reposições ficam disponíveis quando você voltar às aulas."}</p></section>
+    <p class="sub">${S.visitante.vinculo === "pausado" ? "Sua matrícula está suspensa. Você acompanha a agenda do atelier e participa dos eventos; marcar aulas e reposições voltam quando a matrícula for reativada." : "Você acompanha a agenda do atelier e pode se inscrever nos eventos. Marcar aulas e reposições ficam disponíveis quando você voltar às aulas."}</p></section>
   <div class="list">
     ${evs.map(ev => `<button class="li" data-ev="${ev.id}"><span class="ind n"></span><span>${esc(ev.titulo)}</span><span class="end tnum">${WDS[ev.ini.getDay()]} ${dm(ev.ini)}${evs.length > 1 ? `, ${hh(ev.ini)}` : ""}</span></button>`).join("")}
   </div>`;
@@ -776,14 +777,23 @@ function sheetDiaV(k){
 }
 function viewVoceV(){
   const v = S.visitante, desde = v.aluno_desde ? fromKey(v.aluno_desde) : null, saiu = v.saida_em ? fromKey(v.saida_em) : null;
+  const edita = suspensoApp();
   return `<header class="profile">
-    <div class="cover"></div>
-    <div class="avatar" aria-hidden="true"><span class="ini">${esc(initials(v.nome))}</span></div>
+    ${edita ? `<div class="cover ${v.capa_url ? "has" : ""}">${v.capa_url ? `<img class="coverimg" draggable="false" src="${esc(v.capa_url)}" alt="">` : ""}
+      <label class="coverbtn" for="capaIn">${CAM}<span>${v.capa_url ? "Trocar capa" : "Adicionar capa"}</span></label>
+      <input type="file" id="capaIn" accept="image/*" hidden>
+    </div>
+    <label class="avatar" for="avIn" aria-label="Trocar foto de perfil">
+      ${v.avatar_url ? `<img src="${esc(v.avatar_url)}" alt="">` : `<span class="ini">${esc(initials(v.nome))}</span>`}
+      <span class="avedit">${CAM}</span>
+    </label>
+    <input type="file" id="avIn" accept="image/*" hidden>` : `<div class="cover"></div>
+    <div class="avatar" aria-hidden="true"><span class="ini">${esc(initials(v.nome))}</span></div>`}
     <h1 class="h4">${esc(v.nome || "")}</h1>
     <p class="sub"><span class="tag-ex">${rotuloV()}</span>${desde ? ` no atelier desde ${MES[desde.getMonth()]} de ${desde.getFullYear()}` : ""}</p>
   </header>
   <section class="tile wide v-aviso" style="margin-top:var(--s6)"><div class="tl"><h2 class="tt">Acesso reduzido</h2><span class="chip">${rotuloV()}</span></div>
-    <p class="sub">Você vê a agenda do atelier (quantos alunos vêm em cada dia) e os eventos. ${S.visitante.vinculo === "pausado" ? "Você também pode se inscrever nos eventos. Marcar aulas e ter reposições voltam quando a sua matrícula for reativada." : "Você também pode se inscrever nos eventos. Para marcar aulas e ter reposições, é só voltar às aulas."}</p></section>
+    <p class="sub">Você vê a agenda do atelier (quantos alunos vêm em cada dia) e os eventos. ${S.visitante.vinculo === "pausado" ? "Você também participa dos eventos e pode colocar sua foto e capa. Marcar aulas e ter reposições voltam quando a sua matrícula for reativada." : "Você também pode se inscrever nos eventos. Para marcar aulas e ter reposições, é só voltar às aulas."}</p></section>
   <div class="list ajustes">
     ${linhaTema()}
     <button class="li sairli" id="sair"><span class="ind n"></span>Sair da conta</button>
@@ -1209,7 +1219,7 @@ function bindDicas(id){
 }
 const EV = { id: null, volta: null, mural: null, reac: [], quem: [], rascunho: "", carregado: null };
 const muralContaHTML = e => e.nc ? `<span class="mcount">${plural(e.nc, "comentário", "comentários")}</span>` : "";
-const podeEscrever = () => !!(S.aluno || S.equipe) && !(S.visitante && !S.equipe);
+const podeEscrever = () => (!!(S.aluno || S.equipe) && !(S.visitante && !S.equipe)) || suspensoApp();
 function abrirEvento(id){
   if(EV.id !== id){ EV.mural = null; EV.reac = []; EV.quem = []; EV.rascunho = ""; EV.mesa = null; EV.mesaSel = null; EV.mesaTxt = ""; EV.mesaEdit = false; EV.extraOn = false; EV.extraSel = null; EV.extraTxt = ""; EV.dicas = null; EV.dicasEdit = false; EV.dicasTxt = null; EV.dicaTray = null; } EV.tray = false;
   EV.id = id; if(S.tab !== "evento") EV.volta = S.tab;
@@ -1254,8 +1264,9 @@ function reacoesHTML(){
   ${pode && EV.tray ? `<div class="rtray" role="group" aria-label="Escolha uma reação">${EMOJIS.map(em => `<button data-reac="${em}" aria-pressed="${minha === em}" aria-label="Reagir com ${em}">${em}</button>`).join("")}</div>` : ""}`;
 }
 function meuAvatarHTML(){
-  const f = (S.aluno && S.aluno.avatar_url) || (!S.aluno && S.painel && S.painel.avatar_url);
-  const n = (S.aluno && S.aluno.nome) || (S.painel && S.painel.nome) || (S.pessoa && S.pessoa.nome) || "";
+  const eu = S.aluno || S.visitante;
+  const f = (eu && eu.avatar_url) || (!eu && S.painel && S.painel.avatar_url);
+  const n = (eu && eu.nome) || (S.painel && S.painel.nome) || (S.pessoa && S.pessoa.nome) || "";
   return `<span class="av mav">${f ? `<img src="${esc(f)}" alt="">` : esc(initials(n))}</span>`;
 }
 function muralHTML(){
@@ -1820,7 +1831,8 @@ async function uploadFoto(input, qual){
     } else {
       const { error: e2 } = await sb.rpc("atualizar_fotos", qual === "capa" ? { p_avatar: null, p_capa: url } : { p_avatar: url, p_capa: null });
       if(e2) throw e2;
-      S.aluno[qual === "capa" ? "capa_url" : "avatar_url"] = url;
+      const eu = S.aluno || S.visitante; if(eu) eu[qual === "capa" ? "capa_url" : "avatar_url"] = url;
+      if(S.pessoa && eu && S.pessoa.id === eu.id && S.pessoa !== eu) S.pessoa[qual === "capa" ? "capa_url" : "avatar_url"] = url;
     }
     render(); toast(qual === "capa" ? "Capa atualizada" : "Foto atualizada");
   }catch(ex){ toast("Não foi possível enviar a foto."); }
@@ -2023,7 +2035,7 @@ function sheetPessoaEq(id){
 
       <div id="blocoAluno" ${ehAluno(p.vinculo) ? "" : "hidden"} class="form" style="margin-top:0">
         <label class="check"><input type="checkbox" id="f_app" ${p.acesso_app ? "checked" : ""}>Acesso ao app</label>
-        ${p.vinculo === "pausado" ? `<p class="sub" style="margin-top:calc(-1 * var(--s2))">Aluno suspenso entra com acesso reduzido: vê a agenda (só quantos alunos vêm) e os eventos, sem marcar aula nem se inscrever.</p>` : ""}
+        ${p.vinculo === "pausado" ? `<p class="sub" style="margin-top:calc(-1 * var(--s2))">Aluno suspenso entra com acesso reduzido: vê a agenda (só quantos alunos vêm), participa dos eventos e coloca foto e capa, sem marcar aula nem reposição.</p>` : ""}
         <p class="sub" style="margin-top:calc(-1 * var(--s2))">${p.acesso_app ? (p.auth_user_id ? (p.cadastro_completo_em ? "Já usa o app." : "Já entrou; falta completar nome e dias.") : "Entra direto com o e-mail acima. No primeiro acesso completa nome, frequência e dias.") : "Bloqueado: a pessoa não consegue entrar, nem receber o código."}</p>
         <div class="row2"><label class="field"><span>Aluno desde</span><input id="f_desde" type="date" value="${esc(p.aluno_desde)}"></label>
           <label class="field"><span>Aulas antes do app</span><input id="f_ant" type="number" min="0" value="${esc(p.aulas_anteriores)}"></label></div>
