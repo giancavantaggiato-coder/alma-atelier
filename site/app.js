@@ -691,7 +691,7 @@ function avisoRitmo(){
   const sv = semVir(); if(!sv) return "";
   const sem = (S.resumo || {}).semanas_ritmo || 0, ac = nCred(), nx = nextClass();
   const titulo = sv.dias == null ? "Faz tempo que você não vem ao atelier" : `${sv.dias} dias sem vir ao atelier`;
-  const ritmo = sem > 1 ? `São ${sem} semanas mantendo o ritmo. Não deixe a sequência parar.` : "O Desenho pede constância, e cada semana no atelier conta.";
+  const ritmo = sem > 1 ? `São ${sem} semanas mantendo o ritmo. Não deixe a sequência parar.` : "Volte logo para não perder o fio do trabalho.";
   const pode = ac > 0 || repoLivre() || livre();
   const acao = pode
     ? `${livre() ? "Marque uma aula" : "Use uma reposição"} num dia com vaga${nx ? ` antes da sua próxima aula, ${WDS[nx.ini.getDay()]} ${dm(nx.ini)}` : ""}.`
