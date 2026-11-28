@@ -1153,7 +1153,8 @@ function avisoDicas(){
 function dicaReacHTML(x, pode){
   const rs = x.reacoes || [], aberto = pode && EV.dicaTray === x.pessoa_id, minha = (rs.find(r => r.minha) || {}).emoji;
   if(!rs.length && !pode) return "";
-  const quem = rs.flatMap(r => r.nomes || []), txt = !quem.length ? "" : quem.length <= 2 ? cap1(quem.join(" e ")) : `${cap1(quem.slice(0, 2).join(", "))} e mais ${quem.length - 2}`;
+  const quem = rs.flatMap(r => r.nomes || []), so = quem.length === 1 ? (quem[0] === "você" ? "reagiu" : "reagiu") : "reagiram";
+  const txt = !quem.length ? "" : (quem.length === 1 && quem[0] === "você" ? "Você reagiu" : `${quem.length <= 2 ? cap1(quem.join(" e ")) : `${cap1(quem.slice(0, 2).join(", "))} e mais ${quem.length - 2}`} ${so}`);
   return `<div class="rbar dreac">
     ${rs.map(r => `<button class="rchip" ${pode ? `data-dreac="${x.pessoa_id}" data-em="${r.emoji}"` : "disabled"} aria-pressed="${!!r.minha}"><span>${r.emoji}</span><span class="tnum">${r.total}</span></button>`).join("")}
     ${pode ? `<button class="rchip radd" data-dtray="${x.pessoa_id}" aria-expanded="${aberto}" aria-label="Reagir às dicas de ${esc(x.nome)}">${EVI.reagir}${rs.length ? "" : "<span>Reagir</span>"}</button>` : ""}
