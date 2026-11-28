@@ -1243,9 +1243,9 @@ function amigoSlot(e, slot){
 function amigoHTML(e, topo){
   const a = EV.amigo; if(!e.dicas_presente || !a) return "";
   const eq = S.equipe && !S.comoAluno;
-  const status = eq && a.sorteado ? `<p class="amstatus tnum">Sorteio feito em ${dm(new Date(a.feito_em))}. ${a.abriram} de ${a.participantes} já abriram o papel. Os pares não ficam visíveis para ninguém, nem para a equipe.</p>` : "";
+  const status = eq && a.sorteado ? `<p class="amstatus tnum">Sorteio feito em ${dm(new Date(a.feito_em))}. ${a.abriram} de ${a.participantes} já abriram o papel. Os pares não ficam visíveis para ninguém.</p>` : "";
   if(!a.sorteado) return `<section class="mesa amigo${topo ? " amtopo" : ""}"><h2 class="evsec">Sorteio</h2>
-      <p class="mintro">${eq ? "Quando todos estiverem inscritos, faça o sorteio pelo app. Cada pessoa só vê quem ela mesma tirou; ninguém, nem a equipe, vê os pares." : "O sorteio ainda não foi feito. Quando sair, você recebe um aviso e o seu papel aparece aqui, dobrado."}</p>
+      <p class="mintro">${eq ? "Quando todos estiverem inscritos, faça o sorteio pelo app. Cada pessoa só vê quem ela mesma tirou." : "O sorteio ainda não foi feito. Quando sair, você recebe um aviso e o seu papel aparece aqui, dobrado."}</p>
       ${eq ? `<button class="btn pri amsortear" id="amSortear">Fazer o sorteio</button>` : ""}
     </section>`;
   if(!a.participo) return `<section class="mesa amigo${topo ? " amtopo" : ""}"><h2 class="evsec">Sorteio</h2>${status || `<p class="mintro">O sorteio já foi feito entre os participantes.</p>`}</section>`;
@@ -1256,7 +1256,7 @@ function amigoHTML(e, topo){
     <div class="papel-acoes"><span class="papel-st" id="amSt">Toque no papel para desdobrar</span><button class="btn ghost-line papel-oc" id="amOcultar" ${AM.aberto ? "" : "hidden"}>Ocultar</button></div>
     <div class="amdicas" id="amDicas" ${AM.aberto ? "" : "hidden"}><p class="label">Dicas de ${esc(am.nome || "")}</p><p class="dicatxt">${am.dicas ? esc(am.dicas) : "Ainda sem dicas. Pergunte pelo correio secreto."}</p></div>
     <h2 class="evsec">Correio secreto</h2>
-    <p class="mintro">Pergunte sobre o presente sem se revelar. Quem você tirou lê como mensagem do amigo secreto; quem tirou você também pode escrever. Nem a equipe lê.</p>
+    <p class="mintro">Pergunte sobre o presente sem se revelar. Quem você tirou lê como mensagem do amigo secreto; quem tirou você também pode escrever.</p>
     <div class="list amcorreio">
       <button class="li" data-amlado="para"><span class="ind${nl ? "" : " n"}"></span><span>Escrever para quem você tirou</span>${nl ? `<span class="end tnum ambadge">${nl}</span>` : ""}</button>
       <button class="li" data-amlado="de" ${a.tem_de ? "" : "disabled"}><span class="ind${nd ? "" : " n"}"></span><span>${a.tem_de ? "Mensagens do seu amigo secreto" : "Seu amigo secreto ainda não escreveu"}</span>${nd ? `<span class="end tnum ambadge">${nd}</span>` : ""}</button>
