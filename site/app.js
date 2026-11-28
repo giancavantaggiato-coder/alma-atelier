@@ -1459,7 +1459,7 @@ function poolReacoes(){ const l = []; EV.reac.forEach(r => { for(let k = 0; k < 
 function capaReacoesHTML(){
   if(!EV.reac.length) return "";
   const topo = EV.novo || [...EV.reac].sort((a, b) => b.total - a.total)[0].emoji;
-  return `<div class="evfloat" id="evFloat" aria-hidden="true"><span class="evancora${EV.novo ? " pulo" : ""}">${topo}</span></div>`;
+  return `<div class="evfloat" id="evFloat" aria-hidden="true"><span class="evancora${EV.novo ? " pulo" : ""}">${esc(topo)}</span></div>`;
 }
 const semMovimento = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function bolhaReacao(em, rapido, nome){
