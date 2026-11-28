@@ -675,6 +675,33 @@ function blocoEspera(a, podeRepor){
 const PAG = { em_dia: "Em dia", pendente: "Pendente", atrasado: "Em atraso" };
 
 /* ---------- Hoje ---------- */
+/* dias sem vir: aparece quando passa do intervalo normal do aluno (1x semana, 2x+, quinzenal, plano livre) */
+function semVir(){
+  if(!S.aluno || S.aluno.vinculo !== "aluno") return null;
+  const n = now();
+  const ult = S.agenda.filter(a => isMine(a) && ["confirmada","presente"].includes(a.reserva_status) && !a.cancelada && a.fim <= n).reduce((m, a) => !m || a.fim > m ? a.fim : m, null);
+  if(!ult) return null;
+  const quinz = (S.matriculas || []).length && S.matriculas.every(m => m.quinzenal), freq = S.aluno.frequencia_semanal || (S.matriculas || []).length || 1;
+  const limite = livre() ? 14 : quinz ? 15 : freq >= 2 ? 5 : 8;
+  const dias = ult ? Math.floor((startOfDay(n) - startOfDay(ult)) / 864e5) : null;
+  if(dias != null && dias < limite) return null;
+  return { dias };
+}
+function avisoRitmo(){
+  const sv = semVir(); if(!sv) return "";
+  const sem = (S.resumo || {}).semanas_ritmo || 0, ac = nCred(), nx = nextClass();
+  const titulo = sv.dias == null ? "Faz tempo que você não vem ao atelier" : `${sv.dias} dias sem vir ao atelier`;
+  const ritmo = sem > 1 ? `São ${sem} semanas mantendo o ritmo. Não deixe a sequência parar.` : "O Desenho pede constância, e cada semana no atelier conta.";
+  const pode = ac > 0 || repoLivre() || livre();
+  const acao = pode
+    ? `${livre() ? "Marque uma aula" : "Use uma reposição"} num dia com vaga${nx ? ` antes da sua próxima aula, ${WDS[nx.ini.getDay()]} ${dm(nx.ini)}` : ""}.`
+    : nx ? `Sua próxima aula é ${WD[nx.ini.getDay()]}, ${dm(nx.ini)}, às ${hh(nx.ini)}.` : "Fale com o atelier para combinar a sua volta.";
+  return `<section class="ritmoaviso">
+    <p class="title">${titulo}</p>
+    <p class="sub">${ritmo} ${acao}</p>
+    ${pode ? `<button class="btn pri mesacta" data-go="agenda">Ver dias com vaga</button>` : ""}
+  </section>`;
+}
 function viewHoje(){
   const n = now(), cur = currentClass(), hoje = todayClasses().filter(a => a.ini > n);
   const estado = cur ? "" : hoje.length ? `Sua aula hoje é às ${hh(hoje[0].ini)}.` : "Hoje você não tem aula.";
@@ -697,6 +724,7 @@ function viewHoje(){
   ${avisoDicas()}
   ${avisoAmigo()}
   ${blocoRecados()}
+  ${avisoRitmo()}
   ${nx ? `<section class="tile wide next">
     <div class="tl"><h2 class="tt">Próxima aula</h2><span class="chip">${livre() ? "Aula marcada" : nx.reserva_tipo === "reposicao" ? "Reposição" : "Seu dia fixo"}</span></div>
     <div class="tv tnum">${cap1(WD[nx.ini.getDay()])}, ${dm(nx.ini)}</div>
@@ -1695,6 +1723,7 @@ function viewHojeEq(){
   ${avisoDicas()}
   ${avisoAmigo()}
   ${blocoRecados()}
+  ${avisoRitmo()}
   ${nx ? `<section class="tile wide next">
     <div class="tl"><h2 class="tt">Próxima aula</h2><span class="chip tnum">${plural(nx.ocupadas, "aluno", "alunos")} de ${nx.capacidade}</span></div>
     <div class="tv tnum">${dkey(nx.ini) === dkey(n) ? "Hoje" : dkey(nx.ini) === dkey(addDays(n,1)) ? "Amanhã" : cap1(WD[nx.ini.getDay()])}, ${dm(nx.ini)}</div>
@@ -1840,6 +1869,7 @@ function viewVoce(){
   <div class="ritmo">
     <p class="label">Frequência</p>
     <div class="ritmo-row"><span class="ritmo-n tnum">${sem}</span><span class="ritmo-t">${sem === 1 ? "semana" : "semanas"}<br>mantendo o ritmo</span></div>
+    ${(sv => sv ? `<p class="ritmo-falta">${sv.dias == null ? "Faz tempo que você não vem" : `${sv.dias} dias sem vir`}. Não perca o ritmo.</p>` : "")(semVir())}
     ${avisoRitmo()}
   </div>
   ${blocoDiario()}
