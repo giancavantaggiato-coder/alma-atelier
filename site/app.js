@@ -1209,8 +1209,22 @@ function avisoAmigo(){
     <button class="btn pri mesacta" data-ev="${p.id}">${!p.visto ? "Abrir meu papel" : "Ler agora"}</button>
   </section>`;
 }
-function fecharPapel(){ clearTimeout(AM.t); AM.t = null; if(AM.aberto){ AM.aberto = false; const p = $("#amPapel"); if(p){ p.classList.remove("aberto"); p.setAttribute("aria-expanded", "false"); const n = $("#amNome"); if(n) n.setAttribute("aria-hidden", "true"); } const d = $("#amDicas"); if(d) d.hidden = true; } }
+function fecharPapel(){ clearTimeout(AM.t); AM.t = null; if(AM.aberto){ AM.aberto = false; const p = $("#amPapel"); if(p){ p.classList.remove("aberto"); p.setAttribute("aria-expanded", "false"); const n = $("#amNome"); if(n) n.setAttribute("aria-hidden", "true"); } const d = $("#amDicas"); if(d) d.hidden = true; } clearInterval(AM.iv); const st = $("#amSt"); if(st) st.textContent = "Toque no papel para desdobrar"; const oc = $("#amOcultar"); if(oc) oc.hidden = true; }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState !== "visible") fecharPapel(); });
+/* papel dobrado em quatro: cada quarto mostra o seu pedaço da folha inteira */
+function papelHTML(am){
+  const dentro = `<span class="papel-in"><span class="papel-over">Você tirou</span><span class="papel-nome">${esc(am.nome || "")}</span></span>`;
+  const q = (x, y) => `<span class="pf"><span class="pf-c" style="left:${-x}px;top:${-y}px">${dentro}</span></span>`;
+  const v = `<span class="pf vs"></span>`;
+  return `<div class="papel${AM.aberto ? " aberto" : ""}" id="amPapel" role="button" tabindex="0" aria-expanded="${AM.aberto}" aria-label="${AM.aberto ? "Dobrar o papel" : "Desdobrar o papel"}">
+    <span class="papel-folha" id="amNome" aria-hidden="${!AM.aberto}">
+      <span class="pq tl">${q(0, 0)}</span>
+      <span class="pq aba bl">${q(0, 100)}${v}</span>
+      <span class="pdir"><span class="pq tr">${q(150, 0)}<span class="pf vs vy"></span></span><span class="pq aba br">${q(150, 100)}${v}</span></span>
+      <span class="papel-vinco"></span>
+    </span>
+  </div>`;
+}
 function amigoHTML(e){
   const a = EV.amigo; if(!e.dicas_presente || !a) return "";
   const eq = S.equipe && !S.comoAluno;
@@ -1222,19 +1236,9 @@ function amigoHTML(e){
   if(!a.participo) return `<section class="mesa amigo"><h2 class="evsec">Sorteio</h2>${status || `<p class="mintro">O sorteio já foi feito entre os participantes.</p>`}</section>`;
   const am = a.amigo || {}, nl = (a.nao_lidas_para || 0), nd = (a.nao_lidas_de || 0);
   return `<section class="mesa amigo"><h2 class="evsec">Seu amigo secreto</h2>
-    <p class="mintro">Só você vê este papel. Ele dobra sozinho depois de alguns segundos, para ninguém ler por cima do seu ombro.</p>
-    <button class="papel${AM.aberto ? " aberto" : ""}" id="amPapel" aria-expanded="${AM.aberto}" aria-controls="amNome">
-      <span class="papel-dentro" id="amNome" aria-hidden="${!AM.aberto}">
-        <span class="papel-over">Você tirou</span>
-        <span class="papel-av">${am.avatar_url ? `<img src="${esc(am.avatar_url)}" alt="">` : esc(initials(am.nome || ""))}</span>
-        <span class="papel-nome">${esc(am.nome || "")}</span>
-        <span class="papel-barra" aria-hidden="true"></span>
-      </span>
-      <span class="papel-aba" aria-hidden="true">
-        <span class="papel-marca">Alma</span>
-        <span class="papel-txt">${a.visto ? "Toque para desdobrar" : "Toque para desdobrar seu papel"}</span>
-      </span>
-    </button>
+    <p class="mintro">Somente você sabe quem tirou.</p>
+    ${papelHTML(am)}
+    <div class="papel-acoes"><span class="papel-st" id="amSt">Toque no papel para desdobrar</span><button class="btn ghost-line papel-oc" id="amOcultar" ${AM.aberto ? "" : "hidden"}>Ocultar</button></div>
     <div class="amdicas" id="amDicas" ${AM.aberto ? "" : "hidden"}><p class="label">Dicas de ${esc(am.nome || "")}</p><p class="dicatxt">${am.dicas ? esc(am.dicas) : "Ainda sem dicas. Pergunte pelo correio secreto."}</p></div>
     <h2 class="evsec">Correio secreto</h2>
     <p class="mintro">Pergunte sobre o presente sem se revelar. Quem você tirou lê como mensagem do amigo secreto; quem tirou você também pode escrever. Nem a equipe lê.</p>
@@ -1247,11 +1251,16 @@ function amigoHTML(e){
 }
 function bindAmigo(id){
   const pp = $("#amPapel");
+  const oc = $("#amOcultar"); if(oc) oc.onclick = fecharPapel;
+  if(pp) pp.onkeydown = ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); pp.click(); } };
   if(pp) pp.onclick = async () => {
     if(AM.aberto) return fecharPapel();
     AM.aberto = true; vibrar();
     pp.classList.add("aberto"); pp.setAttribute("aria-expanded", "true"); $("#amNome").setAttribute("aria-hidden", "false");
-    const d = $("#amDicas"); if(d) setTimeout(() => { if(AM.aberto) d.hidden = false; }, 500);
+    const d = $("#amDicas"); if(d) setTimeout(() => { if(AM.aberto) d.hidden = false; }, 1500);
+    const oc = $("#amOcultar"); if(oc) oc.hidden = false;
+    let sg = 9; const st = $("#amSt"); if(st) st.textContent = `Dobra sozinho em ${sg} s`;
+    clearInterval(AM.iv); AM.iv = setInterval(() => { sg--; const x = $("#amSt"); if(x && sg > 0) x.textContent = `Dobra sozinho em ${sg} s`; }, 1000);
     clearTimeout(AM.t); AM.t = setTimeout(fecharPapel, 9000);
     if(EV.amigo && !EV.amigo.visto){ EV.amigo.visto = true; await sb.rpc("marcar_amigo_visto", { p_evento: id }); loadAmigoPend(); }
   };
