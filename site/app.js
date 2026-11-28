@@ -1133,6 +1133,11 @@ function sheetMesaEq(evId, pessoa, cat, novoExtra){
 
 /* ---------- Página do evento: detalhes, reações e mural ---------- */
 const EMOJIS = ["❤️","😍","👏","🎨","🔥","😂","🍷"];
+/* nas dicas a reação é livre: uma grade maior e o campo para usar qualquer emoji do teclado */
+const EMOJIS_DICA = ["❤️","😍","👏","🎨","🔥","😂","🍷","🤩","🥹","😮","🤔","👀","🙌","✨","🎁","📚","🖌️","✏️","🖼️","💛","😅","🤫","🙏","👍"];
+const umEmoji = t => { t = String(t || "").trim(); if(!t) return null;
+  const g = typeof Intl !== "undefined" && Intl.Segmenter ? [...new Intl.Segmenter("pt", { granularity: "grapheme" }).segment(t)].map(x => x.segment) : [...t];
+  const e = g.find(x => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(x)); return e && e.length <= 16 ? e : null; };
 /* ---------- Dicas para o presente (amigo secreto) ---------- */
 async function loadDicasPend(){
   S.dicasPend = null;
@@ -1160,7 +1165,8 @@ function dicaReacHTML(x, pode){
     ${pode ? `<button class="rchip radd" data-dtray="${x.pessoa_id}" aria-expanded="${aberto}" aria-label="Reagir às dicas de ${esc(x.nome)}">${EVI.reagir}${rs.length ? "" : "<span>Reagir</span>"}</button>` : ""}
     ${txt ? `<span class="rquem">${esc(txt)}</span>` : ""}
   </div>
-  ${aberto ? `<div class="rtray" role="group" aria-label="Escolha uma reação">${EMOJIS.map(em => `<button data-dreac="${x.pessoa_id}" data-em="${em}" aria-pressed="${minha === em}" aria-label="Reagir com ${em}">${em}</button>`).join("")}</div>` : ""}`;
+  ${aberto ? `<div class="rtray rtray-livre" role="group" aria-label="Escolha uma reação">${EMOJIS_DICA.map(em => `<button data-dreac="${x.pessoa_id}" data-em="${em}" aria-pressed="${minha === em}" aria-label="Reagir com ${em}">${em}</button>`).join("")}
+    <label class="rlivre"><span class="sr">Outro emoji</span><input type="text" data-dlivre="${x.pessoa_id}" placeholder="Outro emoji" autocomplete="off" enterkeyhint="send" maxlength="16"></label></div>` : ""}`;
 }
 function dicasHTML(e){
   const d = EV.dicas; if(!e.dicas_presente || !d) return "";
@@ -1348,8 +1354,8 @@ function bindDicas(id){
   const ca = $("#dicasCanc"); if(ca) ca.onclick = () => { EV.dicasEdit = false; EV.dicasTxt = null; render(); };
   $$("#view [data-dabre]").forEach(b => b.onclick = () => { EV.dicaAberta = EV.dicaAberta === b.dataset.dabre ? null : b.dataset.dabre; EV.dicaTray = null; render(); });
   $$("#view [data-dtray]").forEach(b => b.onclick = () => { EV.dicaTray = EV.dicaTray === b.dataset.dtray ? null : b.dataset.dtray; render(); });
-  $$("#view [data-dreac]").forEach(b => b.onclick = async () => {
-    const dono = b.dataset.dreac, em = b.dataset.em; EV.dicaTray = null;
+  const reagir = async (dono, em, b) => {
+    EV.dicaTray = null;
     const it = (EV.dicas.itens || []).find(x => x.pessoa_id === dono); if(!it) return;
     const antes = JSON.parse(JSON.stringify(it.reacoes || [])), minha = (it.reacoes || []).find(r => r.minha);
     let rs = (it.reacoes || []).map(r => r.minha ? { ...r, total: r.total - 1, minha: false, nomes: (r.nomes || []).filter(n => n !== "você") } : r).filter(r => r.total > 0);
@@ -1361,6 +1367,12 @@ function bindDicas(id){
     it.reacoes = rs; render();
     const { error } = await sb.rpc("reagir_dica", { p_evento: id, p_dono: dono, p_emoji: em });
     if(error){ it.reacoes = antes; render(); return toast(errMsg(error)); }
+  };
+  $$("#view [data-dreac]").forEach(b => b.onclick = () => reagir(b.dataset.dreac, b.dataset.em, b));
+  $$("#view [data-dlivre]").forEach(inp => {
+    const manda = () => { const em = umEmoji(inp.value); if(!em) return; inp.value = ""; inp.blur(); reagir(inp.dataset.dlivre, em, inp); };
+    inp.oninput = () => { if(umEmoji(inp.value)) manda(); };
+    inp.onkeydown = ev => { if(ev.key === "Enter"){ ev.preventDefault(); umEmoji(inp.value) ? manda() : toast("Escolha um emoji do teclado"); } };
   });
 }
 const EV = { id: null, volta: null, mural: null, reac: [], quem: [], rascunho: "", carregado: null };
