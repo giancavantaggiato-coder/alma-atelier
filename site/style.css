@@ -1067,3 +1067,5 @@ body.nav6 nav button{font-size:11px;letter-spacing:-.01em}
 .cquem{font-size:var(--t-label);font-weight:600;opacity:.7}
 .cq{display:block;margin-top:var(--s1);font-size:var(--t-label);opacity:.6}
 .ccomp{margin-top:var(--s3)}
+.amigo.amtopo{margin-top:var(--s5);padding-top:var(--s1);border-top:1px solid var(--line)}
+.amigo.amtopo .evsec{margin-top:var(--s5)}

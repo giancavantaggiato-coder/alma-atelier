@@ -986,6 +986,7 @@ function cardEventoHTML(e, eq){
   const vag = e.vagas == null ? null : Math.max(0, e.vagas - e.inscritos);
   const num = (n, rot) => `<span class="evc-st"><b class="tnum">${n}</b> <span>${rot}</span></span>`;
   const status = eq ? num(e.vagas ? `${e.inscritos} de ${e.vagas}` : e.inscritos, e.inscritos === 1 && !e.vagas ? "inscrito" : "inscritos")
+    : S.amigoPend && S.amigoPend.id === e.id ? `<span class="evc-st in">${!S.amigoPend.visto ? "Seu papel está dobrado" : "Mensagem nova"}</span>`
     : e.inscrito ? `<span class="evc-st in">Inscrito</span>`
     : vag == null ? `<span class="evc-st"><span>Vagas abertas</span></span>` : vag ? num(vag, vag === 1 ? "vaga" : "vagas") : `<span class="evc-st"><span>Esgotado</span></span>`;
   const quem = (e.quem || []).length ? quemVaiHTML(e, 4) : `<span class="fpt">Ninguém inscrito ainda</span>`;
@@ -1225,17 +1226,31 @@ function papelHTML(am){
     </span>
   </div>`;
 }
-function amigoHTML(e){
+/* onde o sorteio aparece na página do evento:
+   no topo quando pede ação (papel ainda não aberto, mensagem nova, ou a equipe precisa sortear);
+   depois de aberto, desce para junto das dicas, que é onde a pessoa volta para planejar o presente */
+function amigoNoTopo(a){
+  if(!a) return false;
+  const eq = S.equipe && !S.comoAluno;
+  if(!a.sorteado) return eq;
+  return !!a.participo && (!a.visto || (a.nao_lidas_de || 0) + (a.nao_lidas_para || 0) > 0);
+}
+function amigoSlot(e, slot){
+  if(!e.dicas_presente || !EV.amigo) return "";
+  if(EV.amigoTopo == null) EV.amigoTopo = amigoNoTopo(EV.amigo);
+  return (slot === "topo") === EV.amigoTopo ? amigoHTML(e, slot === "topo") : "";
+}
+function amigoHTML(e, topo){
   const a = EV.amigo; if(!e.dicas_presente || !a) return "";
   const eq = S.equipe && !S.comoAluno;
   const status = eq && a.sorteado ? `<p class="amstatus tnum">Sorteio feito em ${dm(new Date(a.feito_em))}. ${a.abriram} de ${a.participantes} já abriram o papel. Os pares não ficam visíveis para ninguém, nem para a equipe.</p>` : "";
-  if(!a.sorteado) return `<section class="mesa amigo"><h2 class="evsec">Sorteio</h2>
+  if(!a.sorteado) return `<section class="mesa amigo${topo ? " amtopo" : ""}"><h2 class="evsec">Sorteio</h2>
       <p class="mintro">${eq ? "Quando todos estiverem inscritos, faça o sorteio pelo app. Cada pessoa só vê quem ela mesma tirou; ninguém, nem a equipe, vê os pares." : "O sorteio ainda não foi feito. Quando sair, você recebe um aviso e o seu papel aparece aqui, dobrado."}</p>
       ${eq ? `<button class="btn pri amsortear" id="amSortear">Fazer o sorteio</button>` : ""}
     </section>`;
-  if(!a.participo) return `<section class="mesa amigo"><h2 class="evsec">Sorteio</h2>${status || `<p class="mintro">O sorteio já foi feito entre os participantes.</p>`}</section>`;
+  if(!a.participo) return `<section class="mesa amigo${topo ? " amtopo" : ""}"><h2 class="evsec">Sorteio</h2>${status || `<p class="mintro">O sorteio já foi feito entre os participantes.</p>`}</section>`;
   const am = a.amigo || {}, nl = (a.nao_lidas_para || 0), nd = (a.nao_lidas_de || 0);
-  return `<section class="mesa amigo"><h2 class="evsec">Seu amigo secreto</h2>
+  return `<section class="mesa amigo${topo ? " amtopo" : ""}"><h2 class="evsec">Seu amigo secreto</h2>
     <p class="mintro">Somente você sabe quem tirou.</p>
     ${papelHTML(am)}
     <div class="papel-acoes"><span class="papel-st" id="amSt">Toque no papel para desdobrar</span><button class="btn ghost-line papel-oc" id="amOcultar" ${AM.aberto ? "" : "hidden"}>Ocultar</button></div>
@@ -1346,7 +1361,7 @@ const EV = { id: null, volta: null, mural: null, reac: [], quem: [], rascunho: "
 const muralContaHTML = e => e.nc ? `<span class="mcount">${plural(e.nc, "comentário", "comentários")}</span>` : "";
 const podeEscrever = () => (!!(S.aluno || S.equipe) && !(S.visitante && !S.equipe)) || suspensoApp();
 function abrirEvento(id){
-  if(EV.id !== id){ EV.mural = null; EV.reac = []; EV.quem = []; EV.rascunho = ""; EV.mesa = null; EV.mesaSel = null; EV.mesaTxt = ""; EV.mesaEdit = false; EV.extraOn = false; EV.extraSel = null; EV.extraTxt = ""; EV.dicas = null; EV.dicasEdit = false; EV.dicasTxt = null; EV.dicaTray = null; EV.amigo = null; } EV.tray = false; fecharPapel();
+  if(EV.id !== id){ EV.mural = null; EV.reac = []; EV.quem = []; EV.rascunho = ""; EV.mesa = null; EV.mesaSel = null; EV.mesaTxt = ""; EV.mesaEdit = false; EV.extraOn = false; EV.extraSel = null; EV.extraTxt = ""; EV.dicas = null; EV.dicasEdit = false; EV.dicasTxt = null; EV.dicaTray = null; EV.amigo = null; EV.amigoTopo = null; } EV.tray = false; fecharPapel();
   EV.id = id; if(S.tab !== "evento") EV.volta = S.tab;
   go("evento");
   loadEventoPag().then(() => { if(S.tab === "evento" && EV.id === id) render(); });
@@ -1540,10 +1555,11 @@ function viewEventoPag(){
         ${!S.aluno && preco1 ? `<li class="lin"><span class="evico">${EVI.valor}</span><span><b>${esc(preco1)}</b>${precoResto.length ? `<span>, ${esc(precoResto.join(", "))}</span>` : ""}</span></li>` : ""}
       </ul>
       <div class="evgente">${(e.quem || []).length ? `<button class="evquem" id="evQuem" aria-label="Ver quem vai">${quemVaiHTML(e, 5)}</button>` : `<span class="fpt">Ninguém inscrito ainda</span>`}${vagasTxt ? `<span class="evvag">${vagasTxt}</span>` : ""}</div>
+      ${amigoSlot(e, "topo")}
       ${e.descricao ? `<h2 class="evsec">Sobre</h2><p class="evdesc">${esc(e.descricao)}</p>` : ""}
       ${mesaHTML(e)}
       ${dicasHTML(e)}
-      ${amigoHTML(e)}
+      ${amigoSlot(e, "baixo")}
       <section class="evmural">
         <div class="mtopo"><h2 class="evsec">Mural</h2>${aquiHTML()}</div>
         ${reacoesHTML()}
