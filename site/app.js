@@ -101,6 +101,7 @@ function renderNav(){
 }
 $("#nav").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if(b) go(b.dataset.tab); });
 function go(t){
+  if(t !== "evento" && typeof fecharPapel === "function") fecharPapel();
   if(t !== "evento" && typeof sairCanalEvento === "function") sairCanalEvento();
   S.tab = t; if(String(t).startsWith("eq:")) S.eq.sec = t.slice(3);
   window.scrollTo(0,0); render();
@@ -332,7 +333,7 @@ async function loadEventos(){
   const porEv = {}; (qv || []).forEach(q => (porEv[q.evento_id] ||= []).push(q));
   const nc = {}; (mc || []).forEach(m => nc[m.evento_id] = m.total);
   S.eventos = (data || []).map(e => ({ ...e, ini: new Date(e.inicia_em), fim: new Date(e.termina_em), quem: porEv[e.id] || [], nc: nc[e.id] || 0, foto_url: foto[e.id] || null, insAte: insAte[e.id] || null, divisao_mesa: !!mesa[e.id], dicas_presente: !!dicas[e.id] }));
-  await Promise.all([loadMesaPend(), loadDicasPend()]);
+  await Promise.all([loadMesaPend(), loadDicasPend(), loadAmigoPend()]);
 }
 /* fotinhas de quem vai ao evento (foto ou iniciais) */
 const avatarMini = q => q.avatar_url
@@ -694,6 +695,7 @@ function viewHoje(){
   ${aniversarioAtelier()}
   ${avisoMesa()}
   ${avisoDicas()}
+  ${avisoAmigo()}
   ${blocoRecados()}
   ${nx ? `<section class="tile wide next">
     <div class="tl"><h2 class="tt">Próxima aula</h2><span class="chip">${livre() ? "Aula marcada" : nx.reserva_tipo === "reposicao" ? "Reposição" : "Seu dia fixo"}</span></div>
@@ -736,6 +738,7 @@ function viewHojeV(){
   ${cartaoPush()}
   ${avisoMesa()}
   ${avisoDicas()}
+  ${avisoAmigo()}
   <div class="live" aria-disabled="true">${!live && horaDoVinho() ? `<span class="brinde" aria-hidden="true">${ICO_BRINDE}</span>` : `<span class="dot"></span>`}<span>${live ? `${plural(live,"aluno","alunos")} no atelier agora` : horaDoVinho() ? "Provavelmente brindando" : "Ninguém no atelier agora"}</span></div>
   <section class="tile wide next v-aviso"><div class="tl"><h2 class="tt">${rotuloV()}</h2><span class="chip">Acesso reduzido</span></div>
     <p class="sub">${S.visitante.vinculo === "pausado" ? "Sua matrícula está suspensa. Você acompanha a agenda do atelier e participa dos eventos; marcar aulas e reposições voltam quando a matrícula for reativada." : "Você acompanha a agenda do atelier e pode se inscrever nos eventos. Marcar aulas e reposições ficam disponíveis quando você voltar às aulas."}</p></section>
@@ -1187,6 +1190,119 @@ function dicasHTML(e){
     ${faltam.length ? `<p class="mgrupo">Ainda sem dicas</p><div class="mesapills">${faltam.map(x => `<span>${esc(x.nome)}</span>`).join("")}</div>` : ""}
   </section>`;
 }
+/* ---------- Amigo secreto: sorteio e correio secreto ----------
+   Os pares ficam fechados no banco. Cada pessoa só recebe quem ela mesma tirou; a equipe vê só o andamento. */
+const AM = { aberto: false, t: null, lado: null, msgs: null, rascunho: "" };
+async function loadAmigoPend(){
+  S.amigoPend = null;
+  const e = (S.eventos || []).find(x => x.dicas_presente && x.ini > now() && x.publicado); if(!e) return;
+  const { data } = await sb.rpc("meu_amigo_secreto", { p_evento: e.id });
+  if(data && data.sorteado && data.participo && (!data.visto || data.nao_lidas_de || data.nao_lidas_para)) S.amigoPend = { id: e.id, titulo: e.titulo, ...data };
+}
+function avisoAmigo(){
+  const p = S.amigoPend; if(!p) return "";
+  const n = (p.nao_lidas_de || 0) + (p.nao_lidas_para || 0);
+  return `<section class="mesaaviso amaviso">
+    <p class="label">${esc(p.titulo)}</p>
+    <p class="title">${!p.visto ? "O sorteio saiu" : n === 1 ? "Uma mensagem no correio secreto" : `${n} mensagens no correio secreto`}</p>
+    <p class="sub">${!p.visto ? "Seu papel está dobrado esperando por você. Abra num canto em que ninguém veja a tela." : "Só você pode ler."}</p>
+    <button class="btn pri mesacta" data-ev="${p.id}">${!p.visto ? "Abrir meu papel" : "Ler agora"}</button>
+  </section>`;
+}
+function fecharPapel(){ clearTimeout(AM.t); AM.t = null; if(AM.aberto){ AM.aberto = false; const p = $("#amPapel"); if(p){ p.classList.remove("aberto"); p.setAttribute("aria-expanded", "false"); const n = $("#amNome"); if(n) n.setAttribute("aria-hidden", "true"); } const d = $("#amDicas"); if(d) d.hidden = true; } }
+document.addEventListener("visibilitychange", () => { if(document.visibilityState !== "visible") fecharPapel(); });
+function amigoHTML(e){
+  const a = EV.amigo; if(!e.dicas_presente || !a) return "";
+  const eq = S.equipe && !S.comoAluno;
+  const status = eq && a.sorteado ? `<p class="amstatus tnum">Sorteio feito em ${dm(new Date(a.feito_em))}. ${a.abriram} de ${a.participantes} já abriram o papel. Os pares não ficam visíveis para ninguém, nem para a equipe.</p>` : "";
+  if(!a.sorteado) return `<section class="mesa amigo"><h2 class="evsec">Sorteio</h2>
+      <p class="mintro">${eq ? "Quando todos estiverem inscritos, faça o sorteio pelo app. Cada pessoa só vê quem ela mesma tirou; ninguém, nem a equipe, vê os pares." : "O sorteio ainda não foi feito. Quando sair, você recebe um aviso e o seu papel aparece aqui, dobrado."}</p>
+      ${eq ? `<button class="btn pri amsortear" id="amSortear">Fazer o sorteio</button>` : ""}
+    </section>`;
+  if(!a.participo) return `<section class="mesa amigo"><h2 class="evsec">Sorteio</h2>${status || `<p class="mintro">O sorteio já foi feito entre os participantes.</p>`}</section>`;
+  const am = a.amigo || {}, nl = (a.nao_lidas_para || 0), nd = (a.nao_lidas_de || 0);
+  return `<section class="mesa amigo"><h2 class="evsec">Seu amigo secreto</h2>
+    <p class="mintro">Só você vê este papel. Ele dobra sozinho depois de alguns segundos, para ninguém ler por cima do seu ombro.</p>
+    <button class="papel${AM.aberto ? " aberto" : ""}" id="amPapel" aria-expanded="${AM.aberto}" aria-controls="amNome">
+      <span class="papel-dentro" id="amNome" aria-hidden="${!AM.aberto}">
+        <span class="papel-over">Você tirou</span>
+        <span class="papel-av">${am.avatar_url ? `<img src="${esc(am.avatar_url)}" alt="">` : esc(initials(am.nome || ""))}</span>
+        <span class="papel-nome">${esc(am.nome || "")}</span>
+        <span class="papel-barra" aria-hidden="true"></span>
+      </span>
+      <span class="papel-aba" aria-hidden="true">
+        <span class="papel-marca">Alma</span>
+        <span class="papel-txt">${a.visto ? "Toque para desdobrar" : "Toque para desdobrar seu papel"}</span>
+      </span>
+    </button>
+    <div class="amdicas" id="amDicas" ${AM.aberto ? "" : "hidden"}><p class="label">Dicas de ${esc(am.nome || "")}</p><p class="dicatxt">${am.dicas ? esc(am.dicas) : "Ainda sem dicas. Pergunte pelo correio secreto."}</p></div>
+    <h2 class="evsec">Correio secreto</h2>
+    <p class="mintro">Pergunte sobre o presente sem se revelar. Quem você tirou lê como mensagem do amigo secreto; quem tirou você também pode escrever. Nem a equipe lê.</p>
+    <div class="list amcorreio">
+      <button class="li" data-amlado="para"><span class="ind${nl ? "" : " n"}"></span><span>Escrever para quem você tirou</span>${nl ? `<span class="end tnum ambadge">${nl}</span>` : ""}</button>
+      <button class="li" data-amlado="de" ${a.tem_de ? "" : "disabled"}><span class="ind${nd ? "" : " n"}"></span><span>${a.tem_de ? "Mensagens do seu amigo secreto" : "Seu amigo secreto ainda não escreveu"}</span>${nd ? `<span class="end tnum ambadge">${nd}</span>` : ""}</button>
+    </div>
+    ${status}
+  </section>`;
+}
+function bindAmigo(id){
+  const pp = $("#amPapel");
+  if(pp) pp.onclick = async () => {
+    if(AM.aberto) return fecharPapel();
+    AM.aberto = true; vibrar();
+    pp.classList.add("aberto"); pp.setAttribute("aria-expanded", "true"); $("#amNome").setAttribute("aria-hidden", "false");
+    const d = $("#amDicas"); if(d) setTimeout(() => { if(AM.aberto) d.hidden = false; }, 500);
+    clearTimeout(AM.t); AM.t = setTimeout(fecharPapel, 9000);
+    if(EV.amigo && !EV.amigo.visto){ EV.amigo.visto = true; await sb.rpc("marcar_amigo_visto", { p_evento: id }); loadAmigoPend(); }
+  };
+  const so = $("#amSortear"); if(so) so.onclick = () => {
+    const e = S.eventos.find(x => x.id === id), n = (e && e.quem || []).length;
+    sheet(`<p class="label">${esc(e ? e.titulo : "")}</p><h3 class="h5">Fazer o sorteio?</h3>
+      <p class="sub">O sorteio é feito entre ${plural(n, "inscrito", "inscritos")} e não pode ser refeito. Cada pessoa recebe um aviso e só vê quem ela mesma tirou. Ninguém tira a si mesmo.</p>
+      <div class="btns"><button class="btn pri" id="amSortOk">Sortear agora</button><button class="btn ghost" data-close>Cancelar</button></div>`);
+    const ok = $("#amSortOk"); ok.onclick = async () => { busy(ok, true); const { error } = await sb.rpc("sortear_amigo_secreto", { p_evento: id });
+      if(error){ busy(ok, false); return toast(errMsg(error)); } closeSheet(); vibrar(); toast("Sorteio feito"); await loadEventoPag(); render(); };
+  };
+  $$("#view [data-amlado]").forEach(b => b.onclick = () => abrirCorreio(id, b.dataset.amlado));
+}
+async function abrirCorreio(id, lado){
+  fecharPapel(); AM.lado = lado; AM.msgs = null; AM.rascunho = "";
+  renderCorreio(id);
+  const { data, error } = await sb.rpc("correio_secreto", { p_evento: id, p_lado: lado });
+  if(AM.lado !== lado) return;
+  if(error) return toast(errMsg(error));
+  AM.msgs = data || []; renderCorreio(id);
+  await loadEventoPag(); loadAmigoPend(); if(S.tab === "evento") render();
+}
+function renderCorreio(id){
+  const lado = AM.lado, para = lado === "para", l = AM.msgs;
+  const vazio = para ? "Pergunte algo sobre o presente: um tamanho, uma cor, um material que já tem. Sua mensagem chega assinada só como amigo secreto."
+    : "Aqui aparecem as mensagens de quem tirou você. Responda à vontade; essa pessoa continua sem nome até o dia da festa.";
+  sheet(`<div class="correio">
+    <p class="label">Correio secreto</p>
+    <h3 class="h5">${para ? "Para quem você tirou" : "Do seu amigo secreto"}</h3>
+    <p class="sub">${para ? "Você aparece como amigo secreto." : "Você não sabe quem é, e essa pessoa sabe quem você é."}</p>
+    <div class="cfio" id="cFio">${l === null ? `<span class="sk sk-card"></span>` : l.length ? l.map(m => `<div class="cmsg${m.minha ? " eu" : ""}">
+        <span class="cquem">${m.minha ? "Você" : para ? "Quem você tirou" : "Amigo secreto"}</span><p>${esc(m.texto)}</p><span class="cq tnum">${tempoRel(new Date(m.criado_em))}</span></div>`).join("")
+      : `<p class="mvazio">${vazio}</p>`}</div>
+    ${!para && l && !l.length ? "" : `<form class="mcomp ccomp" id="cForm"><div class="mfield"><label class="sr" for="cTxt">Escrever mensagem secreta</label>
+      <textarea id="cTxt" rows="1" maxlength="500" placeholder="${para ? "Escreva sua pergunta" : "Responda"}">${esc(AM.rascunho)}</textarea>
+      <button class="mpub" type="submit" aria-label="Enviar" ${AM.rascunho.trim() ? "" : "disabled"}>${EVI.enviar}</button></div></form>`}
+    <div class="btns"><button class="btn ghost" data-close>Fechar</button></div></div>`);
+  const fio = $("#cFio"); if(fio) fio.scrollTop = fio.scrollHeight;
+  const ta = $("#cTxt"), f = $("#cForm"); if(!ta) return;
+  const pub = f.querySelector(".mpub");
+  ta.oninput = () => { AM.rascunho = ta.value; pub.disabled = !ta.value.trim(); ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; };
+  f.onsubmit = async ev => {
+    ev.preventDefault(); const txt = ta.value.trim(); if(!txt) return;
+    pub.disabled = true;
+    const { error } = await sb.rpc("enviar_correio_secreto", { p_evento: id, p_lado: lado, p_texto: txt });
+    if(error){ pub.disabled = false; return toast(errMsg(error)); }
+    AM.rascunho = ""; vibrar();
+    const { data } = await sb.rpc("correio_secreto", { p_evento: id, p_lado: lado });
+    if(AM.lado === lado){ AM.msgs = data || []; renderCorreio(id); }
+  };
+}
 function bindDicas(id){
   const t = $("#dicasTxt"); const cresce = () => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
   if(t){ cresce(); t.oninput = () => { EV.dicasTxt = t.value; cresce(); const c = $("#dicasConta"); if(c) c.textContent = `${t.value.length} de 1500`; const er = $("#dicasErr"); if(er) er.hidden = true; }; }
@@ -1221,7 +1337,7 @@ const EV = { id: null, volta: null, mural: null, reac: [], quem: [], rascunho: "
 const muralContaHTML = e => e.nc ? `<span class="mcount">${plural(e.nc, "comentário", "comentários")}</span>` : "";
 const podeEscrever = () => (!!(S.aluno || S.equipe) && !(S.visitante && !S.equipe)) || suspensoApp();
 function abrirEvento(id){
-  if(EV.id !== id){ EV.mural = null; EV.reac = []; EV.quem = []; EV.rascunho = ""; EV.mesa = null; EV.mesaSel = null; EV.mesaTxt = ""; EV.mesaEdit = false; EV.extraOn = false; EV.extraSel = null; EV.extraTxt = ""; EV.dicas = null; EV.dicasEdit = false; EV.dicasTxt = null; EV.dicaTray = null; } EV.tray = false;
+  if(EV.id !== id){ EV.mural = null; EV.reac = []; EV.quem = []; EV.rascunho = ""; EV.mesa = null; EV.mesaSel = null; EV.mesaTxt = ""; EV.mesaEdit = false; EV.extraOn = false; EV.extraSel = null; EV.extraTxt = ""; EV.dicas = null; EV.dicasEdit = false; EV.dicasTxt = null; EV.dicaTray = null; EV.amigo = null; } EV.tray = false; fecharPapel();
   EV.id = id; if(S.tab !== "evento") EV.volta = S.tab;
   go("evento");
   loadEventoPag().then(() => { if(S.tab === "evento" && EV.id === id) render(); });
@@ -1229,12 +1345,14 @@ function abrirEvento(id){
 async function loadEventoPag(){
   const id = EV.id; if(!id) return;
   const ev0 = S.eventos.find(x => x.id === id);
-  const [m, r, q, me, di] = await Promise.all([sb.rpc("mural_evento", { p_evento: id }), sb.rpc("reacoes_eventos"), sb.rpc("quem_reagiu", { p_evento: id }),
+  const [m, r, q, me, di, am] = await Promise.all([sb.rpc("mural_evento", { p_evento: id }), sb.rpc("reacoes_eventos"), sb.rpc("quem_reagiu", { p_evento: id }),
     ev0 && ev0.divisao_mesa ? sb.rpc("mesa_evento", { p_evento: id }) : Promise.resolve({ data: null }),
-    ev0 && ev0.dicas_presente ? sb.rpc("dicas_evento", { p_evento: id }) : Promise.resolve({ data: null })]);
+    ev0 && ev0.dicas_presente ? sb.rpc("dicas_evento", { p_evento: id }) : Promise.resolve({ data: null }),
+    ev0 && ev0.dicas_presente ? sb.rpc("meu_amigo_secreto", { p_evento: id }) : Promise.resolve({ data: null })]);
   if(EV.id !== id) return;
   EV.mesa = me.data || null;
   EV.dicas = di.data || null;
+  EV.amigo = am.data || null;
   EV.mural = (m.data || []).map(c => ({ ...c, quando: new Date(c.criado_em) })).sort((a, b) => b.quando - a.quando);
   EV.reac = (r.data || []).filter(x => x.evento_id === id);
   EV.quem = q.data || [];
@@ -1416,6 +1534,7 @@ function viewEventoPag(){
       ${e.descricao ? `<h2 class="evsec">Sobre</h2><p class="evdesc">${esc(e.descricao)}</p>` : ""}
       ${mesaHTML(e)}
       ${dicasHTML(e)}
+      ${amigoHTML(e)}
       <section class="evmural">
         <div class="mtopo"><h2 class="evsec">Mural</h2>${aquiHTML()}</div>
         ${reacoesHTML()}
@@ -1453,6 +1572,7 @@ function bindEventoPag(){
   const eq = $("#evQuem"); if(eq) eq.onclick = () => sheetQuemVai(id);
   bindMesa(id);
   bindDicas(id);
+  bindAmigo(id);
   const ra = $("#rAdd"); if(ra) ra.onclick = () => { EV.tray = !EV.tray; render(); };
   $$("#view [data-reac]").forEach(b => b.onclick = async () => {
     EV.tray = false;
@@ -1523,6 +1643,7 @@ function viewHojeEq(){
     ${!live && !agora && horaDoVinho() ? `<span class="brinde" aria-hidden="true">${ICO_BRINDE}</span>` : `<span class="dot"></span>`}<u>${live ? `${plural(live,"aluno","alunos")} em aula agora` : agora ? "Aula agora, ninguém confirmado" : horaDoVinho() ? "Provavelmente brindando" : "Sem aula no momento"}</u>
   </button>
   ${avisoDicas()}
+  ${avisoAmigo()}
   ${blocoRecados()}
   ${nx ? `<section class="tile wide next">
     <div class="tl"><h2 class="tt">Próxima aula</h2><span class="chip tnum">${plural(nx.ocupadas, "aluno", "alunos")} de ${nx.capacidade}</span></div>
