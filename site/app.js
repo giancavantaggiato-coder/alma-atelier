@@ -1282,7 +1282,7 @@ function amigoSlot(e, slot){
 function amigoHTML(e, topo){
   const a = EV.amigo; if(!e.dicas_presente || !a) return "";
   const eq = S.equipe && !S.comoAluno;
-  const status = eq && a.sorteado ? `<p class="amstatus tnum">Sorteio feito em ${dm(new Date(a.feito_em))}. ${a.abriram} de ${a.participantes} já abriram o papel. Os pares não ficam visíveis para ninguém.</p>` : "";
+  const status = eq && a.sorteado ? `<p class="amstatus tnum">Sorteio feito em ${dm(new Date(a.feito_em))}. ${a.abriram} de ${a.participantes} já abriram o papel. Ninguém vê os pares.</p>` : "";
   if(!a.sorteado) return `<section class="mesa amigo${topo ? " amtopo" : ""}"><h2 class="evsec">Sorteio</h2>
       <p class="mintro">${eq ? "Quando todos estiverem inscritos, faça o sorteio pelo app. Cada pessoa só vê quem ela mesma tirou." : "O sorteio ainda não foi feito. Quando sair, você recebe um aviso e o seu papel aparece aqui, dobrado."}</p>
       ${eq ? `<button class="btn pri amsortear" id="amSortear">Fazer o sorteio</button>` : ""}
@@ -1290,14 +1290,14 @@ function amigoHTML(e, topo){
   if(!a.participo) return `<section class="mesa amigo${topo ? " amtopo" : ""}"><h2 class="evsec">Sorteio</h2>${status || `<p class="mintro">O sorteio já foi feito entre os participantes.</p>`}</section>`;
   const am = a.amigo || {}, nl = (a.nao_lidas_para || 0), nd = (a.nao_lidas_de || 0);
   return `<section class="mesa amigo${topo ? " amtopo" : ""}"><h2 class="evsec">Seu amigo secreto</h2>
-    <p class="mintro">Somente você sabe quem tirou.</p>
+    <p class="mintro">Só você sabe quem tirou.</p>
     ${papelHTML(am)}
     <div class="papel-acoes"><span class="papel-st" id="amSt">Toque no papel para desdobrar</span><button class="btn ghost-line papel-oc" id="amOcultar" ${AM.aberto ? "" : "hidden"}>Ocultar</button></div>
     <div class="amdicas" id="amDicas" ${AM.aberto ? "" : "hidden"}><p class="label">Dicas de ${esc(am.nome || "")}</p><p class="dicatxt">${am.dicas ? esc(am.dicas) : "Ainda sem dicas. Pergunte pelo correio secreto."}</p></div>
     <h2 class="evsec">Correio secreto</h2>
-    <p class="mintro">Pergunte sobre o presente sem se revelar. Quem você tirou lê como mensagem do amigo secreto; quem tirou você também pode escrever.</p>
+    <p class="mintro">Pergunte sobre o presente sem se revelar. Suas mensagens chegam sem nome e sem foto, assinadas como amigo secreto.</p>
     <div class="list amcorreio">
-      <button class="li" data-amlado="para"><span class="ind${nl ? "" : " n"}"></span><span>Escrever para quem você tirou</span>${nl ? `<span class="end tnum ambadge">${nl}</span>` : ""}</button>
+      <button class="li" data-amlado="para"><span class="ind${nl ? "" : " n"}"></span><span class="amli"><span>Enviar mensagem anônima</span><small>Quem você tirou não sabe quem é você</small></span>${nl ? `<span class="end tnum ambadge">${nl}</span>` : ""}</button>
       <button class="li" data-amlado="de" ${a.tem_de ? "" : "disabled"}><span class="ind${nd ? "" : " n"}"></span><span>${a.tem_de ? "Mensagens do seu amigo secreto" : "Seu amigo secreto ainda não escreveu"}</span>${nd ? `<span class="end tnum ambadge">${nd}</span>` : ""}</button>
     </div>
     ${status}
@@ -1339,18 +1339,18 @@ async function abrirCorreio(id, lado){
 }
 function renderCorreio(id){
   const lado = AM.lado, para = lado === "para", l = AM.msgs;
-  const vazio = para ? "Pergunte algo sobre o presente: um tamanho, uma cor, um material que já tem. Sua mensagem chega assinada só como amigo secreto."
-    : "Aqui aparecem as mensagens de quem tirou você. Responda à vontade; essa pessoa continua sem nome até o dia da festa.";
+  const vazio = para ? "Pergunte o que precisar sobre o presente, um tamanho, uma cor, um material que a pessoa já tem. Ela não sabe que é você."
+    : "Aqui chegam as mensagens de quem tirou você. Essa pessoa só se revela no dia da festa.";
   sheet(`<div class="correio">
     <p class="label">Correio secreto</p>
     <h3 class="h5">${para ? "Para quem você tirou" : "Do seu amigo secreto"}</h3>
-    <p class="sub">${para ? "Você aparece como amigo secreto." : "Você não sabe quem é, e essa pessoa sabe quem você é."}</p>
+    <p class="sub">${para ? "Mensagem anônima. Seu nome não aparece." : "Você não sabe quem é. Essa pessoa sabe quem você é."}</p>
     <div class="cfio" id="cFio">${l === null ? `<span class="sk sk-card"></span>` : l.length ? l.map(m => `<div class="cmsg${m.minha ? " eu" : ""}">
         <span class="cquem">${m.minha ? "Você" : para ? "Quem você tirou" : "Amigo secreto"}</span><p>${esc(m.texto)}</p><span class="cq tnum">${tempoRel(new Date(m.criado_em))}</span></div>`).join("")
       : `<p class="mvazio">${vazio}</p>`}</div>
     ${!para && l && !l.length ? "" : `<form class="mcomp ccomp" id="cForm"><div class="mfield"><label class="sr" for="cTxt">Escrever mensagem secreta</label>
-      <textarea id="cTxt" rows="1" maxlength="500" placeholder="${para ? "Escreva sua pergunta" : "Responda"}">${esc(AM.rascunho)}</textarea>
-      <button class="mpub" type="submit" aria-label="Enviar" ${AM.rascunho.trim() ? "" : "disabled"}>${EVI.enviar}</button></div></form>`}
+      <textarea id="cTxt" rows="1" maxlength="500" placeholder="${para ? "Escreva sua pergunta" : "Responder"}">${esc(AM.rascunho)}</textarea>
+      <button class="mpub" type="submit" aria-label="${para ? "Enviar anonimamente" : "Enviar"}" ${AM.rascunho.trim() ? "" : "disabled"}>${EVI.enviar}</button></div></form>`}
     <div class="btns"><button class="btn ghost" data-close>Fechar</button></div></div>`);
   const fio = $("#cFio"); if(fio) fio.scrollTop = fio.scrollHeight;
   const ta = $("#cTxt"), f = $("#cForm"); if(!ta) return;
@@ -1361,7 +1361,7 @@ function renderCorreio(id){
     pub.disabled = true;
     const { error } = await sb.rpc("enviar_correio_secreto", { p_evento: id, p_lado: lado, p_texto: txt });
     if(error){ pub.disabled = false; return toast(errMsg(error)); }
-    AM.rascunho = ""; vibrar();
+    AM.rascunho = ""; vibrar(); if(lado === "para") toast("Enviada. Ninguém sabe que foi você.");
     const { data } = await sb.rpc("correio_secreto", { p_evento: id, p_lado: lado });
     if(AM.lado === lado){ AM.msgs = data || []; renderCorreio(id); }
   };

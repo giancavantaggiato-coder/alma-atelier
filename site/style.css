@@ -1058,6 +1058,8 @@ body.nav6 nav button{font-size:11px;letter-spacing:-.01em}
 .amstatus{margin:var(--s4) 0 0;font-size:var(--t-label);line-height:1.5;color:var(--past-ink)}
 .amcorreio{margin-top:var(--s3)}
 .amcorreio .li[disabled]{opacity:.5}
+.amcorreio .amli{display:flex;flex-direction:column;gap:2px;padding-block:var(--s3)}
+.amcorreio .amli small{color:var(--muted);font-size:var(--t-body-s)}
 .ambadge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--accent);color:#000;font-size:var(--t-label);font-weight:600;display:inline-grid;place-items:center}
 .amaviso{position:relative;overflow:hidden}
 .correio .cfio{margin-top:var(--s4);max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:var(--s2);padding-bottom:var(--s1)}
