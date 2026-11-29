@@ -1057,6 +1057,7 @@ body.nav6 nav button{font-size:11px;letter-spacing:-.01em}
 .amsortear{margin-top:var(--s4)}
 .amstatus{margin:var(--s4) 0 0;font-size:var(--t-label);line-height:1.5;color:var(--past-ink)}
 .amcorreio{margin-top:var(--s3)}
+.amnudge{margin-bottom:var(--s5)}
 .amcorreio .li[disabled]{opacity:.5}
 .amcorreio .amli{display:flex;flex-direction:column;gap:2px;padding-block:var(--s3)}
 .amcorreio .amli small{color:var(--muted);font-size:var(--t-body-s)}

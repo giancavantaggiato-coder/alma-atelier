@@ -1178,9 +1178,9 @@ function avisoDicas(){
   const p = S.dicasPend; if(!p) return "";
   return `<section class="mesaaviso">
     <p class="label">${esc(p.titulo)}</p>
-    <p class="title">Escreva as dicas do seu presente</p>
-    <p class="sub">${DICAS_GUIA} Quem tirar você vai ler as suas dicas.</p>
-    <button class="btn pri mesacta" data-ev="${p.id}">Escrever agora</button>
+    <p class="title">Seu amigo secreto ainda não sabe o que te dar</p>
+    <p class="sub">${DICAS_GUIA} Escreva suas dicas para ajudar quem tirou você.</p>
+    <button class="btn pri mesacta" data-ev="${p.id}">Escrever minhas dicas</button>
   </section>`;
 }
 function dicaReacHTML(x, pode){
@@ -1294,6 +1294,7 @@ function amigoHTML(e, topo){
     ${papelHTML(am)}
     <div class="papel-acoes"><span class="papel-st" id="amSt">Toque no papel para desdobrar</span><button class="btn ghost-line papel-oc" id="amOcultar" ${AM.aberto ? "" : "hidden"}>Ocultar</button></div>
     <div class="amdicas" id="amDicas" ${AM.aberto ? "" : "hidden"}><p class="label">Dicas de ${esc(am.nome || "")}</p><p class="dicatxt">${am.dicas ? esc(am.dicas) : "Ainda sem dicas. Pergunte pelo correio secreto."}</p></div>
+    ${EV.dicas && EV.dicas.inscrito && !EV.dicas.minha ? `<div class="mesaaviso amnudge"><p class="title">Seu amigo secreto ainda não sabe o que te dar</p><p class="sub">Escreva suas dicas para ajudar quem tirou você.</p><button class="btn pri mesacta" id="amIrDicas">Escrever minhas dicas</button></div>` : ""}
     <h2 class="evsec">Correio secreto</h2>
     <p class="mintro">Pergunte sobre o presente sem se revelar. Suas mensagens chegam sem nome e sem foto, assinadas como amigo secreto.</p>
     <div class="list amcorreio">
@@ -1306,6 +1307,7 @@ function amigoHTML(e, topo){
 function bindAmigo(id){
   const pp = $("#amPapel");
   const oc = $("#amOcultar"); if(oc) oc.onclick = fecharPapel;
+  const ir = $("#amIrDicas"); if(ir) ir.onclick = () => { const t = $("#dicasTxt"); if(!t) return; t.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => t.focus({ preventScroll: true }), 400); };
   if(pp) pp.onkeydown = ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); pp.click(); } };
   if(pp) pp.onclick = async () => {
     if(AM.aberto) return fecharPapel();
