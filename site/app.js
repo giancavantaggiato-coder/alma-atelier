@@ -676,15 +676,16 @@ const PAG = { em_dia: "Em dia", pendente: "Pendente", atrasado: "Em atraso" };
 
 /* ---------- Hoje ---------- */
 /* ---------- ritmo ----------
-   Mesma regra do banco (semanas_ritmo, migração 54): conta por semana, de segunda a domingo,
-   pelas aulas que o aluno tinha marcadas, e não por dias corridos.
-   1x ou 2x+ por semana: o aviso aparece quando a última semana com aula prevista passou sem ele vir;
-     o ritmo para se a semana seguinte com aula também passar. Faltar uma semana e voltar mantém o ritmo.
+   Mesma regra do banco (semanas_ritmo, migração 55). O ritmo mede se a pessoa mantém o contato vindo
+   ao atelier, independente de ter desmarcado.
+   1x ou 2x+ por semana: zera com duas semanas (14 dias) sem vir. O aviso só aparece quando ela faltou
+     ou desmarcou e não tem aula marcada a tempo; nunca só porque passaram uns dias entre aulas normais.
    Quinzenal: faltou ou desmarcou a aula da sua semana, precisa remarcar na mesma semana.
-   Semana sem aula prevista (folga da quinzenal, recesso, aula cancelada pelo atelier) não conta.
+   Semanas sem aula prevista para a pessoa (recesso, aula cancelada pelo atelier) não contam nos dias.
    Plano livre: sem aviso. */
 const iniSemana = d => { const x = startOfDay(d); return addDays(x, -((x.getDay() + 6) % 7)); };
 const ehQuinzenal = () => (S.matriculas || []).length > 0 && S.matriculas.every(m => m.quinzenal);
+const FALTOU = ["desmarcada","falta","ausencia_tardia"];
 function estadoRitmo(){
   if(!S.aluno || S.aluno.vinculo !== "aluno" || livre()) return null;
   const n = now(), atual = iniSemana(n).getTime(), W = new Map();
@@ -695,48 +696,45 @@ function estadoRitmo(){
     if(!W.has(k)) W.set(k, { prevista: false, veio: false, falta: null });
     const w = W.get(k), ok = ["confirmada","presente"].includes(a.reserva_status);
     if(a.reserva_tipo === "fixa") w.prevista = true;
-    if(ok && a.fim <= n){ w.veio = true; if(!ult || a.fim > ult) ult = a.fim; }
-    if(a.reserva_tipo === "fixa" && ["desmarcada","falta","ausencia_tardia"].includes(a.reserva_status) && a.ini <= addDays(n, 7)) w.falta = a;
+    if(ok && a.ini <= n){ w.veio = true; if(!ult || a.ini > ult) ult = a.ini; }
+    if(a.reserva_tipo === "fixa" && FALTOU.includes(a.reserva_status)) w.falta = a;
   }
-  const cur = W.get(atual) || {};
-  if(cur.veio) return null;
-  const dias = ult ? Math.floor((startOfDay(n) - startOfDay(ult)) / 864e5) : null;
-  const domingo = k => addDays(new Date(k), 6), nx = nextClass();
-  const quinz = ehQuinzenal();
-  /* semanas já encerradas que contam (com aula prevista ou com presença), da mais recente para trás */
-  const passadas = [...W.entries()].filter(([k, w]) => k < atual && (w.prevista || w.veio)).sort((x, y) => y[0] - x[0]);
-  let seguidas = 0; for(const [, w] of passadas){ if(w.veio) break; seguidas++; }
-  if(seguidas >= (quinz ? 1 : 2)) return { tipo: "parou", dias, nx };
-  if(quinz){
+  if(!ult) return null;
+  const dias = Math.floor((startOfDay(n) - startOfDay(ult)) / 864e5), nx = nextClass();
+  const faltouDepois = S.agenda.some(a => isMine(a) && !a.cancelada && a.reserva_tipo === "fixa" && FALTOU.includes(a.reserva_status) && a.ini > ult);
+  if(ehQuinzenal()){
+    const cur = W.get(atual) || {};
+    if(cur.veio) return null;
+    const passadas = [...W.entries()].filter(([k, w]) => k < atual && (w.prevista || w.veio)).sort((x, y) => y[0] - x[0]);
+    if(passadas.length && !passadas[0][1].veio) return { tipo: "parou", dias, nx };
     const marcadaNaSemana = nx && nx.ini < addDays(new Date(atual), 7);
-    if(cur.falta && !marcadaNaSemana) return { tipo: "remarcar", falta: cur.falta, prazo: domingo(atual), dias };
+    if(cur.falta && !marcadaNaSemana) return { tipo: "remarcar", falta: cur.falta, prazo: addDays(new Date(atual), 6), dias };
     return null;
   }
-  if(seguidas === 1){
-    const prox = [...W.keys()].filter(k => k >= atual && W.get(k).prevista).sort((x, y) => x - y)[0] ?? atual;
-    const prazo = domingo(prox);
-    return { tipo: "risco", semana: passadas[0][0], prazo, dias, nx: nx && nx.ini < addDays(prazo, 1) ? nx : null };
+  /* prazo: 14 dias depois da última vinda, somando as semanas sem aula prevista no meio */
+  let prazo = addDays(ult, 14);
+  for(let k = iniSemana(ult).getTime() + 7 * 864e5; k < iniSemana(prazo).getTime(); k = addDays(new Date(k), 7).getTime()){
+    const w = W.get(k);
+    if(!w || !w.prevista) prazo = addDays(prazo, 7);
   }
-  return null;
+  if(n >= prazo) return { tipo: "parou", dias, nx };
+  if(!faltouDepois || (nx && nx.ini < prazo)) return null;
+  return { tipo: "risco", prazo: addDays(prazo, -1), dias };
 }
 /* texto do aviso, usado em Hoje (cartão) e em Você (linha) */
 function textoRitmo(e){
   const sem = (S.resumo || {}).semanas_ritmo || 0;
   const manter = sem > 1 ? `as ${sem} semanas de ritmo` : "o ritmo";
   const pode = nCred() > 0 || repoLivre();
-  const semDias = e.dias == null ? "Faz tempo que você não vem ao atelier" : `${e.dias} dias sem vir ao atelier`;
+  const semDias = `${e.dias} dias sem vir ao atelier`;
   const aulaNx = a => `${WD[a.ini.getDay()]}, ${dm(a.ini)}, às ${hh(a.ini)}`;
   if(e.tipo === "remarcar") return {
     titulo: `Você ${e.falta.reserva_status === "desmarcada" ? "desmarcou a" : "faltou à"} aula de ${WD[e.falta.ini.getDay()]}, ${dm(e.falta.ini)}`,
     texto: `Remarque nesta semana, até domingo, ${dm(e.prazo)}, para não perder ${manter}.${pode ? "" : " Fale com o atelier para combinar."}`,
     botao: pode };
-  if(e.tipo === "risco"){
-    const qual = e.semana === iniSemana(addDays(now(), -7)).getTime() ? "na semana passada" : `na semana de ${dm(new Date(e.semana))}`;
-    return { titulo: semDias,
-      texto: e.nx ? `Você não veio ${qual}. Sua aula de ${aulaNx(e.nx)} mantém ${manter}.`
-                  : `Você não veio ${qual}. Venha até domingo, ${dm(e.prazo)}, para manter ${manter}.${pode ? " Use uma reposição num dia com vaga." : " Fale com o atelier para combinar."}`,
-      botao: pode && !e.nx };
-  }
+  if(e.tipo === "risco") return { titulo: semDias,
+    texto: `Para não perder ${manter}, venha ao atelier até ${WD[e.prazo.getDay()]}, ${dm(e.prazo)}.${pode ? " Use uma reposição num dia com vaga." : " Fale com o atelier para combinar."}`,
+    botao: pode };
   return { titulo: semDias,
     texto: e.nx ? `O ritmo recomeça na sua próxima aula, ${aulaNx(e.nx)}.` : `O ritmo recomeça na sua próxima aula.${pode ? " Use uma reposição num dia com vaga." : " Fale com o atelier para combinar a sua volta."}`,
     botao: pode && !e.nx };
