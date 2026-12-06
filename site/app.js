@@ -675,32 +675,85 @@ function blocoEspera(a, podeRepor){
 const PAG = { em_dia: "Em dia", pendente: "Pendente", atrasado: "Em atraso" };
 
 /* ---------- Hoje ---------- */
-/* dias sem vir: aparece quando passa do intervalo normal do aluno (1x semana, 2x+, quinzenal, plano livre) */
-function semVir(){
-  if(!S.aluno || S.aluno.vinculo !== "aluno") return null;
-  const n = now();
-  const ult = S.agenda.filter(a => isMine(a) && ["confirmada","presente"].includes(a.reserva_status) && !a.cancelada && a.fim <= n).reduce((m, a) => !m || a.fim > m ? a.fim : m, null);
-  if(!ult) return null;
-  const quinz = (S.matriculas || []).length && S.matriculas.every(m => m.quinzenal), freq = S.aluno.frequencia_semanal || (S.matriculas || []).length || 1;
-  const limite = livre() ? 14 : quinz ? 15 : freq >= 2 ? 5 : 8;
+/* ---------- ritmo ----------
+   Mesma regra do banco (semanas_ritmo, migração 54): conta por semana, de segunda a domingo,
+   pelas aulas que o aluno tinha marcadas, e não por dias corridos.
+   1x ou 2x+ por semana: o aviso aparece quando a última semana com aula prevista passou sem ele vir;
+     o ritmo para se a semana seguinte com aula também passar. Faltar uma semana e voltar mantém o ritmo.
+   Quinzenal: faltou ou desmarcou a aula da sua semana, precisa remarcar na mesma semana.
+   Semana sem aula prevista (folga da quinzenal, recesso, aula cancelada pelo atelier) não conta.
+   Plano livre: sem aviso. */
+const iniSemana = d => { const x = startOfDay(d); return addDays(x, -((x.getDay() + 6) % 7)); };
+const ehQuinzenal = () => (S.matriculas || []).length > 0 && S.matriculas.every(m => m.quinzenal);
+function estadoRitmo(){
+  if(!S.aluno || S.aluno.vinculo !== "aluno" || livre()) return null;
+  const n = now(), atual = iniSemana(n).getTime(), W = new Map();
+  let ult = null;
+  for(const a of S.agenda){
+    if(!isMine(a) || a.cancelada) continue;
+    const k = iniSemana(a.ini).getTime();
+    if(!W.has(k)) W.set(k, { prevista: false, veio: false, falta: null });
+    const w = W.get(k), ok = ["confirmada","presente"].includes(a.reserva_status);
+    if(a.reserva_tipo === "fixa") w.prevista = true;
+    if(ok && a.fim <= n){ w.veio = true; if(!ult || a.fim > ult) ult = a.fim; }
+    if(a.reserva_tipo === "fixa" && ["desmarcada","falta","ausencia_tardia"].includes(a.reserva_status) && a.ini <= addDays(n, 7)) w.falta = a;
+  }
+  const cur = W.get(atual) || {};
+  if(cur.veio) return null;
   const dias = ult ? Math.floor((startOfDay(n) - startOfDay(ult)) / 864e5) : null;
-  if(dias != null && dias < limite) return null;
-  return { dias };
+  const domingo = k => addDays(new Date(k), 6), nx = nextClass();
+  const quinz = ehQuinzenal();
+  /* semanas já encerradas que contam (com aula prevista ou com presença), da mais recente para trás */
+  const passadas = [...W.entries()].filter(([k, w]) => k < atual && (w.prevista || w.veio)).sort((x, y) => y[0] - x[0]);
+  let seguidas = 0; for(const [, w] of passadas){ if(w.veio) break; seguidas++; }
+  if(seguidas >= (quinz ? 1 : 2)) return { tipo: "parou", dias, nx };
+  if(quinz){
+    const marcadaNaSemana = nx && nx.ini < addDays(new Date(atual), 7);
+    if(cur.falta && !marcadaNaSemana) return { tipo: "remarcar", falta: cur.falta, prazo: domingo(atual), dias };
+    return null;
+  }
+  if(seguidas === 1){
+    const prox = [...W.keys()].filter(k => k >= atual && W.get(k).prevista).sort((x, y) => x - y)[0] ?? atual;
+    const prazo = domingo(prox);
+    return { tipo: "risco", semana: passadas[0][0], prazo, dias, nx: nx && nx.ini < addDays(prazo, 1) ? nx : null };
+  }
+  return null;
+}
+/* texto do aviso, usado em Hoje (cartão) e em Você (linha) */
+function textoRitmo(e){
+  const sem = (S.resumo || {}).semanas_ritmo || 0;
+  const manter = sem > 1 ? `as ${sem} semanas de ritmo` : "o ritmo";
+  const pode = nCred() > 0 || repoLivre();
+  const semDias = e.dias == null ? "Faz tempo que você não vem ao atelier" : `${e.dias} dias sem vir ao atelier`;
+  const aulaNx = a => `${WD[a.ini.getDay()]}, ${dm(a.ini)}, às ${hh(a.ini)}`;
+  if(e.tipo === "remarcar") return {
+    titulo: `Você ${e.falta.reserva_status === "desmarcada" ? "desmarcou a" : "faltou à"} aula de ${WD[e.falta.ini.getDay()]}, ${dm(e.falta.ini)}`,
+    texto: `Remarque nesta semana, até domingo, ${dm(e.prazo)}, para não perder ${manter}.${pode ? "" : " Fale com o atelier para combinar."}`,
+    botao: pode };
+  if(e.tipo === "risco"){
+    const qual = e.semana === iniSemana(addDays(now(), -7)).getTime() ? "na semana passada" : `na semana de ${dm(new Date(e.semana))}`;
+    return { titulo: semDias,
+      texto: e.nx ? `Você não veio ${qual}. Sua aula de ${aulaNx(e.nx)} mantém ${manter}.`
+                  : `Você não veio ${qual}. Venha até domingo, ${dm(e.prazo)}, para manter ${manter}.${pode ? " Use uma reposição num dia com vaga." : " Fale com o atelier para combinar."}`,
+      botao: pode && !e.nx };
+  }
+  return { titulo: semDias,
+    texto: e.nx ? `O ritmo recomeça na sua próxima aula, ${aulaNx(e.nx)}.` : `O ritmo recomeça na sua próxima aula.${pode ? " Use uma reposição num dia com vaga." : " Fale com o atelier para combinar a sua volta."}`,
+    botao: pode && !e.nx };
 }
 function avisoRitmo(){
-  const sv = semVir(); if(!sv) return "";
-  const sem = (S.resumo || {}).semanas_ritmo || 0, ac = nCred(), nx = nextClass();
-  const titulo = sv.dias == null ? "Faz tempo que você não vem ao atelier" : `${sv.dias} dias sem vir ao atelier`;
-  const ritmo = sem > 1 ? `São ${sem} semanas mantendo o ritmo. Não deixe a sequência parar.` : "Não perca o ritmo.";
-  const pode = ac > 0 || repoLivre() || livre();
-  const acao = pode
-    ? `${livre() ? "Marque uma aula" : "Use uma reposição"} num dia com vaga${nx ? ` antes da sua próxima aula, ${WDS[nx.ini.getDay()]} ${dm(nx.ini)}` : ""}.`
-    : nx ? `Sua próxima aula é ${WD[nx.ini.getDay()]}, ${dm(nx.ini)}, às ${hh(nx.ini)}.` : "Fale com o atelier para combinar a sua volta.";
+  const e = estadoRitmo(); if(!e) return "";
+  const t = textoRitmo(e);
   return `<section class="ritmoaviso">
-    <p class="title">${titulo}</p>
-    <p class="sub">${ritmo} ${acao}</p>
-    ${pode ? `<button class="btn pri mesacta" data-go="agenda">Ver dias com vaga</button>` : ""}
+    <p class="title">${t.titulo}</p>
+    <p class="sub">${t.texto}</p>
+    ${t.botao ? `<button class="btn pri mesacta" data-go="agenda">Ver dias com vaga</button>` : ""}
   </section>`;
+}
+function linhaRitmo(){
+  const e = estadoRitmo(); if(!e) return "";
+  const t = textoRitmo(e);
+  return `<p class="ritmo-falta">${t.titulo}. ${t.texto}</p>`;
 }
 function viewHoje(){
   const n = now(), cur = currentClass(), hoje = todayClasses().filter(a => a.ini > n);
@@ -1958,19 +2011,6 @@ function tempoAtelier(a){
   if(!anos) return `${plural(meses, "mês", "meses")} de atelier`;
   return `${plural(anos, "ano", "anos")}${meses ? ` e ${plural(meses, "mês", "meses")}` : ""} de atelier`;
 }
-/* aviso do ritmo: só aparece quando há uma falta recente ainda sem reposição */
-function avisoRitmo(){
-  if(livre()) return "";
-  const n = now(), lim = 14 * 864e5;
-  const falta = S.agenda.filter(a => isMine(a) && a.reserva_tipo === "fixa" && !a.cancelada
-      && ["desmarcada","falta","ausencia_tardia"].includes(a.reserva_status) && a.ini <= n && n - a.ini < lim)
-    .sort((x, y) => y.ini - x.ini)[0];
-  if(!falta) return "";
-  const repos = S.agenda.some(a => isMine(a) && a.reserva_tipo === "reposicao" && ["confirmada","presente"].includes(a.reserva_status) && a.ini > falta.ini);
-  if(repos) return "";
-  const ate = new Date(falta.ini.getTime() + lim);
-  return `<p class="ritmo-aviso">Reponha a aula de ${dm(falta.ini)} até ${dm(ate)} para manter o ritmo.</p>`;
-}
 function viewVoce(){
   const a = S.aluno, r = S.resumo || {}, sem = r.semanas_ritmo || 0, cr = S.creditos, prox = cr[0];
   const desde = a.aluno_desde ? fromKey(a.aluno_desde) : null;
@@ -1993,8 +2033,7 @@ function viewVoce(){
   <div class="ritmo">
     <p class="label">Frequência</p>
     <div class="ritmo-row"><span class="ritmo-n tnum">${sem}</span><span class="ritmo-t">${sem === 1 ? "semana" : "semanas"}<br>mantendo o ritmo</span></div>
-    ${(sv => sv ? `<p class="ritmo-falta">${sv.dias == null ? "Faz tempo que você não vem" : `${sv.dias} dias sem vir`}. Não perca o ritmo.</p>` : "")(semVir())}
-    ${avisoRitmo()}
+    ${linhaRitmo()}
   </div>
   ${blocoDiario()}
   <div class="tiles">
