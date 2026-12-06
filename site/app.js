@@ -320,6 +320,11 @@ async function loadAluno(){
   S.agenda = (ag.data || []).map(a => ({ ...a, ini: new Date(a.inicia_em), fim: new Date(a.termina_em) }));
   S.live = live.data || [];
   S.resumo = (res.data && res.data[0]) || null;
+  S.ritmoAnt = null;
+  if(S.resumo && !S.resumo.semanas_ritmo){
+    const ra = await sb.rpc("meu_ritmo_anterior");
+    S.ritmoAnt = (ra && !ra.error && ra.data) || null;
+  }
   S.creditos = (cr.data || []).filter(c => c.aluno_id === S.aluno.id);
   S.matriculas = mt.data || [];
   const { data: al } = await sb.from("pessoas").select("*").eq("id", S.aluno.id).maybeSingle();
@@ -735,9 +740,16 @@ function textoRitmo(e){
   if(e.tipo === "risco") return { titulo: semDias,
     texto: `Para não perder ${manter}, venha ao atelier até ${WD[e.prazo.getDay()]}, ${dm(e.prazo)}.${pode ? " Use uma reposição num dia com vaga." : " Fale com o atelier para combinar."}`,
     botao: pode };
-  return { titulo: semDias,
-    texto: e.nx ? `O ritmo recomeça na sua próxima aula, ${aulaNx(e.nx)}.` : `O ritmo recomeça na sua próxima aula.${pode ? " Use uma reposição num dia com vaga." : " Fale com o atelier para combinar a sua volta."}`,
-    botao: pode && !e.nx };
+  const r = retomar();
+  return { titulo: "Ritmo interrompido", texto: `Você está há ${e.dias} dias sem vir. ${r.texto}`, botao: r.botao };
+}
+/* sem ritmo: convite para abrir uma nova sequência, lembrando a anterior */
+function retomar(){
+  const ant = S.ritmoAnt, nx = nextClass(), pode = nCred() > 0 || repoLivre() || livre();
+  const fimSemana = addDays(iniSemana(now()), 7);
+  const antes = ant ? `Sua última sequência foi de ${plural(ant, "semana", "semanas")}. ` : "";
+  if(nx && nx.ini < fimSemana) return { texto: `${antes}Sua aula de ${WD[nx.ini.getDay()]}, ${dm(nx.ini)}, às ${hh(nx.ini)}, abre uma nova sequência.`, botao: false };
+  return { texto: `${antes}Venha ao atelier nesta semana para abrir uma nova.${pode ? "" : " Fale com o atelier para combinar a sua volta."}`, botao: pode };
 }
 function avisoRitmo(){
   const e = estadoRitmo(); if(!e) return "";
@@ -747,6 +759,13 @@ function avisoRitmo(){
     <p class="sub">${t.texto}</p>
     ${t.botao ? `<button class="btn pri mesacta" data-go="agenda">Ver dias com vaga</button>` : ""}
   </section>`;
+}
+function blocoSemRitmo(){
+  const veio = S.agenda.some(a => isMine(a) && !a.cancelada && ["confirmada","presente"].includes(a.reserva_status) && a.ini <= now());
+  if(!veio && !S.ritmoAnt) return `<p class="ritmo-off">Primeira sequência</p><p class="ritmo-falta">A contagem começa na sua primeira aula.</p>`;
+  const r = retomar();
+  return `<p class="ritmo-off">Ritmo interrompido</p><p class="ritmo-falta">${r.texto}</p>
+    ${r.botao ? `<button class="btn pri mesacta" data-go="agenda">Ver dias com vaga</button>` : ""}`;
 }
 function linhaRitmo(){
   const e = estadoRitmo(); if(!e) return "";
@@ -2030,8 +2049,8 @@ function viewVoce(){
   </header>
   <div class="ritmo">
     <p class="label">Frequência</p>
-    <div class="ritmo-row"><span class="ritmo-n tnum">${sem}</span><span class="ritmo-t">${sem === 1 ? "semana" : "semanas"}<br>mantendo o ritmo</span></div>
-    ${linhaRitmo()}
+    ${sem ? `<div class="ritmo-row"><span class="ritmo-n tnum">${sem}</span><span class="ritmo-t">${sem === 1 ? "semana" : "semanas"}<br>mantendo o ritmo</span></div>
+    ${linhaRitmo()}` : blocoSemRitmo()}
   </div>
   ${blocoDiario()}
   <div class="tiles">
@@ -3474,7 +3493,7 @@ async function sheetPerfil(id, evId){
       ${tempo ? `<p class="sub">${esc(tempo)}</p>` : ""}
     </div>
     ${p.dias ? `<div class="pinfo"><p class="label">No atelier</p><p>${esc(p.dias)}</p></div>` : ""}
-    ${p.semanas_ritmo != null ? `<div class="pinfo"><p class="label">Frequência</p><div class="ritmo-row"><span class="ritmo-n tnum">${p.semanas_ritmo}</span><span class="ritmo-t">${p.semanas_ritmo === 1 ? "semana" : "semanas"}<br>mantendo o ritmo</span></div></div>` : ""}
+    ${p.semanas_ritmo ? `<div class="pinfo"><p class="label">Frequência</p><div class="ritmo-row"><span class="ritmo-n tnum">${p.semanas_ritmo}</span><span class="ritmo-t">${p.semanas_ritmo === 1 ? "semana" : "semanas"}<br>mantendo o ritmo</span></div></div>` : ""}
     <div class="btns">${voltar}</div>`);
 }
 function sheetPessoas(){
