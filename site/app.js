@@ -333,7 +333,7 @@ async function loadEventos(){
   const porEv = {}; (qv || []).forEach(q => (porEv[q.evento_id] ||= []).push(q));
   const nc = {}; (mc || []).forEach(m => nc[m.evento_id] = m.total);
   S.eventos = (data || []).map(e => ({ ...e, ini: new Date(e.inicia_em), fim: new Date(e.termina_em), quem: porEv[e.id] || [], nc: nc[e.id] || 0, foto_url: foto[e.id] || null, insAte: insAte[e.id] || null, divisao_mesa: !!mesa[e.id], dicas_presente: !!dicas[e.id] }));
-  await Promise.all([loadMesaPend(), loadDicasPend(), loadAmigoPend()]);
+  await Promise.all([loadMesaPend(), loadDicasPend(), loadAmigoPend(), loadAniv()]);
 }
 /* fotinhas de quem vai ao evento (foto ou iniciais) */
 const avatarMini = q => q.avatar_url
@@ -719,7 +719,9 @@ function viewHoje(){
     ${!live && horaDoVinho() ? `<span class="brinde" aria-hidden="true">${ICO_BRINDE}</span>` : `<span class="dot"></span>`}<u>${live ? `${plural(live,"aluno","alunos")} em aula agora` : horaDoVinho() ? "Provavelmente brindando" : "Ninguém no atelier agora"}</u>
   </button>
   ${cartaoPush()}
+  ${cartaoAniv()}
   ${aniversarioAtelier()}
+  ${conviteAniv()}
   ${avisoMesa()}
   ${avisoDicas()}
   ${avisoAmigo()}
@@ -738,6 +740,7 @@ function viewHoje(){
     ${espFila.map(a => `<button class="li" data-abreaula="${a.aula_id}"><span class="ind n"></span>Na lista de espera<span class="end tnum">${WDS[a.ini.getDay()]} ${dm(a.ini)}, ${hh(a.ini)}</span></button>`).join("")}
     <button class="li" data-go="agenda"><span class="ind"></span><span class="tnum">${livre() ? "Plano livre: marque as aulas que quiser" : repoLivre() ? "Reposições sem limite" : ac === 1 ? "1 reposição disponível" : `${ac} reposições disponíveis`}</span></button>
     ${evs.map(ev => `<button class="li" data-ev="${ev.id}"><span class="ind n"></span><span>${esc(ev.titulo)}</span><span class="end tnum">${WDS[ev.ini.getDay()]} ${dm(ev.ini)}${evs.length > 1 ? `, ${hh(ev.ini)}` : ""}</span></button>`).join("")}
+    ${linhasAnivSemana()}
   </div>
   ${botaoRecado()}`;
 }
@@ -764,6 +767,8 @@ function viewHojeV(){
     <p class="sub" style="font-size:var(--t-body)">${hoje.length ? `O atelier abre hoje às ${hh(hoje[0].ini)}.` : "Hoje o atelier não abre."}</p>
   </header>
   ${cartaoPush()}
+  ${cartaoAniv()}
+  ${conviteAniv()}
   ${avisoMesa()}
   ${avisoDicas()}
   ${avisoAmigo()}
@@ -772,6 +777,7 @@ function viewHojeV(){
     <p class="sub">${S.visitante.vinculo === "pausado" ? "Sua matrícula está suspensa. Você acompanha a agenda do atelier e participa dos eventos; marcar aulas e reposições voltam quando a matrícula for reativada." : "Você acompanha a agenda do atelier e pode se inscrever nos eventos. Marcar aulas e reposições ficam disponíveis quando você voltar às aulas."}</p></section>
   <div class="list">
     ${evs.map(ev => `<button class="li" data-ev="${ev.id}"><span class="ind n"></span><span>${esc(ev.titulo)}</span><span class="end tnum">${WDS[ev.ini.getDay()]} ${dm(ev.ini)}${evs.length > 1 ? `, ${hh(ev.ini)}` : ""}</span></button>`).join("")}
+    ${linhasAnivSemana()}
   </div>`;
 }
 function viewAgendaV(){
@@ -782,10 +788,11 @@ function viewAgendaV(){
   for(let d=1; d<=days; d++){
     const dt = new Date(y,m,d), k = dkey(dt), list = byDay[k], isToday = +dt === +today;
     const cc = `cell${isToday ? " today" : ""}${dt < today ? " past" : ""}`;
-    if(!list){ cells += `<div class="${cc}"><span class="slot"></span><span class="n tnum">${d}</span></div>`; continue; }
+    const av = anivDe(k), cca = cc + (av.length ? " aniv" : ""), avTxt = anivAria(av);
+    if(!list){ cells += av.length ? `<button class="${cca}" data-day="${k}" aria-label="${d} de ${MES[m]}${avTxt}"><span class="slot"></span><span class="n tnum">${d}</span></button>` : `<div class="${cc}"><span class="slot"></span><span class="n tnum">${d}</span></div>`; continue; }
     const ab = list.filter(a => !a.cancelada), qtd = ab.reduce((t,a) => t + a.ocupadas, 0);
     const cls = !ab.length ? "c off" : ab.every(a => a.fim <= now()) ? "c done eqc" : "c eqc vis";
-    cells += `<button class="${cc}" data-day="${k}" aria-label="${d} de ${MES[m]}, ${plural(qtd,"aluno","alunos")}"><span class="slot"><span class="${cls}">${ab.length ? `<b class="tnum">${qtd}</b>` : ""}</span></span><span class="n tnum">${d}</span></button>`;
+    cells += `<button class="${cca}" data-day="${k}" aria-label="${d} de ${MES[m]}, ${plural(qtd,"aluno","alunos")}${avTxt}"><span class="slot"><span class="${cls}">${ab.length ? `<b class="tnum">${qtd}</b>` : ""}</span></span><span class="n tnum">${d}</span></button>`;
   }
   const minM = new Date(today.getFullYear(), today.getMonth()-1, 1), maxM = new Date(today.getFullYear(), today.getMonth()+3, 1);
   return `<h1 class="h4">Agenda</h1>
@@ -796,11 +803,14 @@ function viewAgendaV(){
   </div>
   <div class="wk"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div>
   <div class="grid">${cells}</div>
+  ${anivNoMes(S.mes) ? `<div class="legenda" aria-hidden="true">${legendaAniv()}</div>` : ""}
   <div class="credits off"><span><b>Reposições</b> <span style="color:var(--muted)">${AVISO_V.toLowerCase()}</span></span></div>
 `;
 }
 function sheetDiaV(k){
   const d = fromKey(k), list = (S.agendaV || []).filter(a => dkey(a.ini) === k);
+  if(!list.length){ sheetSoAniv(k); return comAniv(k); }
+  setTimeout(() => comAniv(k));
   sheet(`<p class="label">${AVISO_V}</p><h3 class="h5">${cap1(WD[d.getDay()])}, ${dm(d)}</h3>
     ${list.map(a => `<div class="eqaula"><div class="row"><p class="title">${hh(a.ini)} às ${hh(a.fim)}</p><span class="sub tnum">${a.cancelada ? "cancelada" : `${plural(a.ocupadas,"aluno","alunos")}, ${plural(Math.max(0, a.capacidade - a.ocupadas),"vaga","vagas")}`}</span></div></div>`).join("")}
     <p class="sub" style="margin-top:var(--s4)">${S.visitante && S.visitante.vinculo === "pausado" ? "Marcar aula e reposição volta quando a sua matrícula for reativada. Fale com o atelier." : "Marcar aula e reposição fica disponível quando você voltar às aulas. Para voltar, fale com o atelier."}</p>
@@ -826,6 +836,7 @@ function viewVoceV(){
   <section class="tile wide v-aviso" style="margin-top:var(--s6)"><div class="tl"><h2 class="tt">Acesso reduzido</h2><span class="chip">${rotuloV()}</span></div>
     <p class="sub">Você vê a agenda do atelier (quantos alunos vêm em cada dia) e os eventos. ${S.visitante.vinculo === "pausado" ? "Você também participa dos eventos e pode colocar sua foto e capa. Marcar aulas e ter reposições voltam quando a sua matrícula for reativada." : "Você também pode se inscrever nos eventos. Para marcar aulas e ter reposições, é só voltar às aulas."}</p></section>
   <div class="list ajustes">
+    ${linhaAniv()}
     ${linhaTema()}
     <button class="li sairli" id="sair"><span class="ind n"></span>Sair da conta</button>
   </div>`;
@@ -862,12 +873,13 @@ function viewAgenda(){
   for(let d=1; d<=days; d++){
     const dt = new Date(y,m,d), k = dkey(dt), list = byDay[k], isToday = +dt === +today;
     const cc = `cell${isToday ? " today" : ""}${dt < today ? " past" : ""}`;
-    if(!list){ cells += `<div class="${cc}"><span class="slot"></span><span class="n tnum">${d}</span></div>`; continue; }
+    const av = anivDe(k), cca = cc + (av.length ? " aniv" : ""), avTxt = anivAria(av);
+    if(!list){ cells += av.length ? `<button class="${cca}" data-day="${k}" aria-label="${d} de ${MES[m]}${avTxt}"><span class="slot"></span><span class="n tnum">${d}</span></button>` : `<div class="${cc}"><span class="slot"></span><span class="n tnum">${d}</span></div>`; continue; }
     let cls = dayInfo(list).replace(" sm", " cnt");
     if(S.justGrew === k) cls += " grow";
     /* quantos alunos vêm no dia (sem nomes), como no painel da equipe */
     const num = ""; /* sem contagem para o aluno: só a cor diz se é seu dia, se tem vaga ou se lotou */
-    cells += `<button class="${cc}" data-day="${k}" aria-label="${d} de ${MES[m]}${num ? `, ${plural(qtd, "aluno", "alunos")}` : ""}"><span class="slot"><span class="${cls}">${num}</span></span><span class="n tnum">${d}</span></button>`;
+    cells += `<button class="${cca}" data-day="${k}" aria-label="${d} de ${MES[m]}${num ? `, ${plural(qtd, "aluno", "alunos")}` : ""}${avTxt}"><span class="slot"><span class="${cls}">${num}</span></span><span class="n tnum">${d}</span></button>`;
   }
   S.justGrew = null;
   const minM = new Date(today.getFullYear(), today.getMonth()-3, 1), maxM = new Date(today.getFullYear(), today.getMonth()+4, 1);
@@ -880,7 +892,7 @@ function viewAgenda(){
   </div>
   <div class="wk"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div>
   <div class="grid">${cells}</div>
-  <div class="legenda" aria-hidden="true"><span><i class="lg mine"></i>Seu dia</span><span><i class="lg vaga"></i>Com vaga</span><span><i class="lg cheio"></i>Lotado</span>${(S.espera || []).length ? `<span><i class="lg espera"></i>Na espera</span>` : ""}</div>
+  <div class="legenda" aria-hidden="true"><span><i class="lg mine"></i>Seu dia</span><span><i class="lg vaga"></i>Com vaga</span><span><i class="lg cheio"></i>Lotado</span>${(S.espera || []).length ? `<span><i class="lg espera"></i>Na espera</span>` : ""}${legendaAniv()}</div>
   ${repoLivre() ? `<div class="credits"><span><b>Reposições sem limite</b> <span style="color:var(--muted)">marque quantas quiser</span></span></div>
   <div class="hint"><span>Toque num dia com vaga para marcar uma reposição.</span><span>Toque no seu dia para desmarcar ou remarcar.</span></div>` : livre() ? `<div class="credits"><span><b>Plano livre</b> <span style="color:var(--muted)">sem limite de aulas</span></span></div>
   <div class="hint"><span>Toque num dia com vaga para marcar uma aula.</span><span>Toque numa aula marcada para desmarcar.</span></div>` : `<div class="credits">
@@ -913,7 +925,11 @@ function sheetVoltar(){
   };
 }
 function sheetDia(k){
+  sheetDia0(k); comAniv(k);
+}
+function sheetDia0(k){
   const list = S.agenda.filter(a => dkey(a.ini) === k);
+  if(!list.length) return sheetSoAniv(k);
   const mine = list.find(a => isMine(a) && !(a.reserva_tipo === "reposicao" && a.reserva_status === "desmarcada"));
   if(mine) return sheetAula(mine);
   if(list.length === 1) return sheetAula(list[0]);
@@ -1722,6 +1738,8 @@ function viewHojeEq(){
   <button class="live" id="liveBtn" ${live ? "" : "disabled"}>
     ${!live && !agora && horaDoVinho() ? `<span class="brinde" aria-hidden="true">${ICO_BRINDE}</span>` : `<span class="dot"></span>`}<u>${live ? `${plural(live,"aluno","alunos")} em aula agora` : agora ? "Aula agora, ninguém confirmado" : horaDoVinho() ? "Provavelmente brindando" : "Sem aula no momento"}</u>
   </button>
+  ${cartaoAniv()}
+  ${conviteAniv()}
   ${avisoDicas()}
   ${avisoAmigo()}
   ${blocoRecados()}
@@ -1732,7 +1750,7 @@ function viewHojeEq(){
     <p class="ts">${hh(nx.ini)} às ${hh(nx.fim)}</p>
     <button class="textbtn" data-eqdia="${dkey(nx.ini)}">Ver quem vem</button>
   </section>` : `<section class="tile wide next"><div class="tl"><h2 class="tt">Próxima aula</h2></div><p class="sub">Nenhuma aula nas próximas semanas. Confira os horários do atelier.</p></section>`}
-  ${np ? `<div class="list"><button class="li" id="pnPedidos"><span class="ind"></span>Pedidos de mudança<span class="end tnum">${np} aguardando</span></button></div>` : ""}
+  ${np || linhasAnivSemana() ? `<div class="list">${np ? `<button class="li" id="pnPedidos"><span class="ind"></span>Pedidos de mudança<span class="end tnum">${np} aguardando</span></button>` : ""}${linhasAnivSemana()}</div>` : ""}
   ${blocoAgenda()}
   ${blocoCentralHoje()}
   ${blocoAlertas()}
@@ -1793,6 +1811,7 @@ function viewPainel(){
     <button class="li" id="pnEvento"><span class="ind n"></span>Criar evento</button>
     <button class="li" id="pnHorario"><span class="ind n"></span>Horários do atelier</button>
     <button class="li" id="pnPerfil"><span class="ind n"></span>Editar nome e cargo</button>
+    ${linhaAniv()}
     ${linhaPush()}
     ${linhaTema()}
     <button class="li" id="pnFantasma"><span class="ind n"></span>Ver o app como aluno</button>
@@ -1813,6 +1832,109 @@ function sheetPerfilEq(){
     const { error } = await sb.rpc("atualizar_equipe", { p_nome: $("#pfNome").value, p_cargo: $("#pfCargo").value });
     if(error){ busy(b, false); return toast(errMsg(error)); }
     closeSheet(); toast("Perfil salvo"); loadPainel(); };
+}
+
+/* ---------- Aniversários ----------
+   Só dia e mês, sem ano. Aparecem no calendário (número sublinhado em dourado),
+   na folha do dia e no Hoje. Quem nasceu em 29/02 aparece em 28/02 nos anos comuns. */
+const MESES_ANIV = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const diasNoMesAniv = m => new Date(2000, m, 0).getDate();
+const anivValido = (d, m) => m >= 1 && m <= 12 && d >= 1 && d <= diasNoMesAniv(m);
+const anivTexto = (d, m) => d && m ? `${d} de ${MESES_ANIV[m - 1]}` : "";
+async function loadAniv(){
+  const [{ data, error }, { data: eu }] = await Promise.all([sb.rpc("aniversarios"), sb.rpc("meu_aniversario")]);
+  if(!error) S.aniv = data || [];
+  const m = eu && eu[0]; S.meuAniv = m ? { dia: m.dia, mes: m.mes } : (S.meuAniv || { dia: null, mes: null });
+}
+function anivDe(k){
+  const d = fromKey(k), dia = d.getDate(), mes = d.getMonth() + 1, y = d.getFullYear();
+  const bissexto = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return (S.aniv || []).filter(p => p.mes === mes && (p.dia === dia || (!bissexto && p.mes === 2 && p.dia === 29 && dia === 28)));
+}
+const nomesAniv = l => { const n = l.map(p => p.sou_eu ? "você" : p.nome); return n.length > 1 ? `${n.slice(0, -1).join(", ")} e ${n[n.length - 1]}` : n[0] || ""; };
+const anivAria = l => l.length ? `, aniversário de ${nomesAniv(l)}` : "";
+const legendaAniv = () => (S.aniv || []).length ? `<span><i class="lg aniv">12</i>Aniversário</span>` : "";
+function anivNoMes(mes){ const y = mes.getFullYear(), m = mes.getMonth(), n = new Date(y, m + 1, 0).getDate();
+  for(let d = 1; d <= n; d++) if(anivDe(dkey(new Date(y, m, d))).length) return true; return false; }
+/* bloco que entra na folha do dia, logo abaixo da data */
+function blocoAniv(k){
+  const l = anivDe(k); if(!l.length) return "";
+  return `<div class="anivdia"><p class="label">Aniversário</p><div class="quemlista">${l.map(p => `<button class="quemli" ${p.sou_eu ? "disabled" : `data-perfil="${p.id}"`}>${avatarMini({ ...p, nome: p.nome })}<span>${p.sou_eu ? "Você" : esc(p.nome)}</span></button>`).join("")}</div></div>`;
+}
+function comAniv(k){ const h = $("#sheetBody .h5"), html = blocoAniv(k); if(h && html && !$("#sheetBody .anivdia")) h.insertAdjacentHTML("afterend", html); }
+function sheetSoAniv(k){
+  const d = fromKey(k);
+  sheet(`<p class="label">Atelier fechado</p><h3 class="h5">${cap1(WD[d.getDay()])}, ${dm(d)}</h3>
+    <div class="btns"><button class="btn ghost" data-close>Fechar</button></div>`);
+}
+/* Hoje: cartão do dia */
+function cartaoAniv(){
+  const l = anivDe(dkey(now())); if(!l.length) return "";
+  const eu = l.find(p => p.sou_eu), outros = l.filter(p => !p.sou_eu);
+  const meu = eu ? `<section class="aniver"><p class="label">Aniversário</p>
+    <p class="title">Feliz aniversário, ${esc(eu.nome)}.</p>
+    <p class="sub">Um ótimo ano para você, de todo o atelier.</p></section>` : "";
+  const deles = outros.length ? `<section class="aniver"><p class="label">Aniversário</p>
+    <p class="title">Hoje é aniversário de ${esc(nomesAniv(outros))}.</p>
+    <div class="quemlista">${outros.map(p => `<button class="quemli" data-perfilhoje="${p.id}">${avatarMini(p)}<span>${esc(p.nome)}</span></button>`).join("")}</div></section>` : "";
+  return meu + deles;
+}
+/* Hoje: aniversários dos próximos 7 dias, na lista */
+function linhasAnivSemana(){
+  const n = startOfDay(now()), l = [];
+  for(let i = 1; i <= 7; i++){ const d = addDays(n, i); anivDe(dkey(d)).filter(p => !p.sou_eu).forEach(p => l.push({ p, d })); }
+  return l.map(({ p, d }) => `<button class="li" data-perfilhoje="${p.id}"><span class="ind n"></span><span>Aniversário de ${esc(p.nome)}</span><span class="end tnum">${quandoAniv(d)}</span></button>`).join("");
+}
+const quandoAniv = d => dkey(d) === dkey(addDays(now(), 1)) ? "amanhã" : `${WDS[d.getDay()]} ${dm(d)}`;
+/* convite para informar o próprio aniversário (some ao preencher ou ao tocar em Agora não) */
+const anivDispensado = () => { try{ return localStorage.getItem("alma-aniv-depois") === "1"; }catch(_){ return false; } };
+function conviteAniv(){
+  if(!S.meuAniv || S.meuAniv.dia || anivDispensado() || souFantasma()) return "";
+  return `<section class="aniver aniv-convite"><p class="label">Aniversário</p>
+    <p class="title">Quando é o seu aniversário?</p>
+    <p class="sub">Ele aparece no calendário do atelier, só o dia e o mês.</p>
+    <div class="btns"><button class="btn pri" id="anivAdd">Adicionar</button><button class="btn ghost" id="anivDepois">Agora não</button></div></section>`;
+}
+function linhaAniv(){
+  const m = S.meuAniv || {};
+  return `<button class="li" id="anivLinha"><span class="ind n"></span>Aniversário<span class="end">${m.dia ? anivTexto(m.dia, m.mes) : "Adicionar"}</span></button>`;
+}
+function camposAniv(idDia, idMes, dia, mes, rotulo = "Aniversário, dia"){
+  return `<label class="field"><span>${rotulo}</span><select id="${idDia}"><option value="">—</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${dia === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label>
+    <label class="field"><span>Mês</span><select id="${idMes}"><option value="">—</option>${MESES_ANIV.map((n, i) => `<option value="${i + 1}" ${mes === i + 1 ? "selected" : ""}>${cap1(n)}</option>`).join("")}</select></label>`;
+}
+function sheetAniv(){
+  const m = S.meuAniv || {};
+  sheet(`<p class="label">Seu perfil</p><h3 class="h5">Aniversário</h3>
+    <p class="sub">Aparece no calendário do atelier para alunos e equipe. Só o dia e o mês, sem o ano.</p>
+    <form class="form" id="anivForm"><div class="row2">${camposAniv("a_dia", "a_mes", m.dia, m.mes, "Dia")}</div>
+      <p class="err" id="anivErr" hidden></p>
+      <div class="btns"><button class="btn pri" type="submit">Salvar</button>${m.dia ? `<button class="btn ghost" type="button" id="anivTirar">Tirar do calendário</button>` : ""}<button class="btn ghost" type="button" data-close>Cancelar</button></div>
+    </form>`);
+  const salvar = async (dia, mes, btn) => {
+    busy(btn, true);
+    const { error } = await sb.rpc("definir_aniversario", { p_dia: dia, p_mes: mes });
+    if(error){ busy(btn, false); return toast(errMsg(error)); }
+    S.meuAniv = { dia, mes };
+    if(S.aluno && !S.comoAluno){ S.aluno.aniversario_dia = dia; S.aluno.aniversario_mes = mes; }
+    closeSheet(); await loadAniv(); render();
+    toast(dia ? `Aniversário: ${anivTexto(dia, mes)}` : "Aniversário tirado do calendário");
+  };
+  $("#anivForm").onsubmit = ev => {
+    ev.preventDefault();
+    const d = +$("#a_dia").value, mm = +$("#a_mes").value, e = $("#anivErr");
+    if(!d || !mm){ e.textContent = "Escolha o dia e o mês."; e.hidden = false; return; }
+    if(!anivValido(d, mm)){ e.textContent = "Esse dia não existe nesse mês."; e.hidden = false; return; }
+    salvar(d, mm, $("#anivForm button[type=submit]"));
+  };
+  const t = $("#anivTirar"); if(t) t.onclick = () => salvar(null, null, t);
+}
+function bindAniv(){
+  const on = (id, fn) => { const el = $(id); if(el) el.onclick = fn; };
+  on("#anivLinha", sheetAniv);
+  on("#anivAdd", sheetAniv);
+  on("#anivDepois", () => { try{ localStorage.setItem("alma-aniv-depois", "1"); }catch(_){} render(); toast("Você pode adicionar depois em Você"); });
+  $$("#view [data-perfilhoje]").forEach(b => b.onclick = () => sheetPerfil(b.dataset.perfilhoje));
 }
 
 /* ---------- Você ---------- */
@@ -1889,6 +2011,7 @@ function viewVoce(){
   ${blocoPedido()}
   <div class="list ajustes">
     ${!livre() && !quinzenal() && !(S.pedido && S.pedido.status === "pendente") ? `<button class="li" id="pedMudar"><span class="ind n"></span>Mudar frequência ou dias</button>` : ""}
+    ${linhaAniv()}
     ${linhaMensalidade()}
     ${linhaPush()}
     ${linhaTema()}
@@ -2061,7 +2184,7 @@ async function eqLoad(){
   pedidosEq().then(({ data }) => { const n = (data || []).length, mudou = n !== (E.pedidos || []).length; E.pedidos = data || []; if(mudou && isEqTab()) render(); });
   if(E.sec === "dia"){
     const de = E.mes, ate = new Date(E.mes.getFullYear(), E.mes.getMonth()+1, 0);
-    const [{ data }] = await Promise.all([sb.rpc("equipe_mes", { p_de: dkey(de), p_ate: dkey(ate) }), loadAgenda()]);
+    const [{ data }] = await Promise.all([sb.rpc("equipe_mes", { p_de: dkey(de), p_ate: dkey(ate) }), loadAgenda(), S.aniv ? null : loadAniv()]);
     E.mesDados = (data || []).map(a => ({ ...a, ini: new Date(a.inicia_em), fim: new Date(a.termina_em) }));
   } else if(E.sec === "pessoas"){
     const [al, cr, mt, tu, pr] = await Promise.all([
@@ -2095,10 +2218,11 @@ function viewEquipe(){
       const ag = agendaLigada() ? agendaDoDia(k) : [], agp = ag.filter(o => !o.feito).length;
       const agDot = ag.length ? `<span class="agdot${agp ? "" : " feito"}" aria-hidden="true"></span>` : "";
       const agTxt = ag.length ? `, ${agp ? plural(agp, "pendência sua", "pendências suas") : "agenda feita"}` : "";
-      if(!list){ cells += agendaLigada() ? `<button class="${cc}" data-eqdia="${k}" aria-label="${d} de ${MES[m]}${agTxt}"><span class="slot"></span><span class="n tnum">${d}</span>${agDot}</button>` : `<div class="${cc}"><span class="slot"></span><span class="n tnum">${d}</span></div>`; continue; }
+      const av = anivDe(k), cca = cc + (av.length ? " aniv" : ""), avTxt = anivAria(av);
+      if(!list){ cells += agendaLigada() || av.length ? `<button class="${cca}" data-eqdia="${k}" aria-label="${d} de ${MES[m]}${agTxt}${avTxt}"><span class="slot"></span><span class="n tnum">${d}</span>${agDot}</button>` : `<div class="${cc}"><span class="slot"></span><span class="n tnum">${d}</span></div>`; continue; }
       const abertas = list.filter(a => !a.cancelada), qtd = abertas.reduce((t,a) => t + a.ocupadas, 0);
       const cls = !abertas.length ? "c off" : abertas.every(a => a.fim <= now()) ? "c done eqc" : "c eqc" + (qtd ? " cheio" : "");
-      cells += `<button class="${cc}" data-eqdia="${k}" aria-label="${d} de ${MES[m]}, ${plural(qtd,"aluno","alunos")}${agTxt}"><span class="slot"><span class="${cls}">${abertas.length ? `<b class="tnum">${qtd}</b>` : ""}</span></span><span class="n tnum">${d}</span>${agDot}</button>`;
+      cells += `<button class="${cca}" data-eqdia="${k}" aria-label="${d} de ${MES[m]}, ${plural(qtd,"aluno","alunos")}${agTxt}${avTxt}"><span class="slot"><span class="${cls}">${abertas.length ? `<b class="tnum">${qtd}</b>` : ""}</span></span><span class="n tnum">${d}</span>${agDot}</button>`;
     }
     body = `<div class="monthbar">
         <button class="iconbtn" id="eqPrevM" aria-label="Mês anterior">${CHEV_L}</button>
@@ -2107,7 +2231,7 @@ function viewEquipe(){
       </div>
       <div class="wk"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div>
       <div class="grid">${cells}</div>
-      <div class="hint"><span>Toque no dia para ver quem estará no atelier${agendaLigada() ? " e a sua agenda" : ""}.</span>${agendaLigada() ? `<span class="aglegenda"><span class="agdot"></span>Dia com tarefa ou compromisso seu</span>` : ""}</div>`;
+      <div class="hint"><span>Toque no dia para ver quem estará no atelier${agendaLigada() ? " e a sua agenda" : ""}.</span>${agendaLigada() ? `<span class="aglegenda"><span class="agdot"></span>Dia com tarefa ou compromisso seu</span>` : ""}${anivNoMes(E.mes) ? `<span class="aglegenda">${legendaAniv()}</span>` : ""}</div>`;
   } else if(E.sec === "pessoas"){
     const f = ["todos","alunos","suspensos","ex"].includes(E.filtro) ? E.filtro : "alunos", q = (E.busca || "").toLowerCase();
     const grupos = { todos: p => ["aluno","pausado","ex_aluno"].includes(p.vinculo), alunos: p => p.vinculo === "aluno" && !p.fantasma,
@@ -2184,6 +2308,7 @@ async function sheetDiaEq(k){
         ${fora.length ? `<p class="sub" style="margin-top:var(--s2)">Não vêm: ${fora.map(p => `${esc(firstName(p.aluno_nome))} (${motivo[p.status] || p.status})`).join(", ")}</p>` : ""}
         ${(fila[a.aula_id] || []).length ? `<p class="sub" style="margin-top:var(--s2)">Lista de espera: ${fila[a.aula_id].map(n => esc(firstName(n))).join(", ")}</p>` : ""}</div>`; }).join("") : `<p class="sub agfechado">Atelier fechado neste dia.</p>`}
     <div class="btns"><button class="btn ghost" data-close>Fechar</button></div>`);
+  comAniv(k);
 }
 function sheetPedidosEq(){
   const L = S.eq.pedidos || [];
@@ -2267,6 +2392,7 @@ function sheetPessoaEq(id){
       <label class="field"><span>Como chegou ao Alma</span><input id="f_origem" list="origens" value="${esc(p.origem)}" placeholder="Instagram"></label>
       <datalist id="origens"><option>Instagram</option><option>Indicação</option><option>Loja</option><option>Evento</option><option>Site</option><option>Passou na porta</option></datalist>
       <div class="chips wrap">${INTERESSES.map(i => `<label class="chipcheck"><input type="checkbox" data-int="${esc(i)}" ${(p.interesses || []).includes(i) ? "checked" : ""}><span>${esc(i)}</span></label>`).join("")}</div>
+      <div class="row2">${camposAniv("f_adia", "f_ames", p.aniversario_dia, p.aniversario_mes)}</div>
       <label class="check"><input type="checkbox" id="f_lgpd" ${p.aceita_comunicacao ? "checked" : ""}>Autorizou receber novidades do Alma</label>
       <label class="field"><span>Observações</span><textarea id="f_obs">${esc(p.observacoes)}</textarea></label>
 
@@ -2287,6 +2413,8 @@ function sheetPessoaEq(id){
     const row = { nome: v("#f_nome"), email: (v("#f_email") || "").toLowerCase() || null, whatsapp: v("#f_whats"), vinculo: vinc,
       comprador_loja: $("#f_loja").checked, origem: v("#f_origem"), aceita_comunicacao: $("#f_lgpd").checked, observacoes: v("#f_obs"),
       interesses: $$("[data-int]").filter(c => c.checked).map(c => c.dataset.int) };
+    const ad = +$("#f_adia").value || null, am = +$("#f_ames").value || null;
+    Object.assign(row, ad && am ? { aniversario_dia: ad, aniversario_mes: am } : { aniversario_dia: null, aniversario_mes: null });
     row.acesso_app = aluno ? $("#f_app").checked : vinc === "ex_aluno" && !!($("#f_app_ex") || {}).checked;
     if(aluno){ row.plano = $("#f_livre").checked ? "livre" : "fixo"; row.reposicao_livre = $("#f_repolivre").checked; }
     if(aluno) Object.assign(row, { aluno_desde: v("#f_desde"), aulas_anteriores: +($("#f_ant").value || 0), pagamento_status: $("#f_pag").value,
@@ -2297,6 +2425,8 @@ function sheetPessoaEq(id){
     try{
       if(!row.nome && !(aluno && row.email)) throw new Error("Preencha o nome.");
       if(!row.email && !row.whatsapp && !(["aluno","pausado","ex_aluno"].includes(row.vinculo) && !row.acesso_app)) throw new Error("Informe e-mail ou WhatsApp.");
+      if(!!ad !== !!am) throw new Error("No aniversário, escolha o dia e o mês.");
+      if(ad && am && !anivValido(ad, am)) throw new Error("Esse dia não existe nesse mês.");
       if(row.vencimento_dia != null && !(row.vencimento_dia >= 1 && row.vencimento_dia <= 28)) throw new Error("O dia de vencimento vai de 1 a 28.");
       if(row.acesso_app && !row.email) throw new Error("Para o aluno entrar no app, preencha o e-mail que ele vai usar.");
       let pid = p.id;
@@ -3224,6 +3354,7 @@ function bind(){
   $$("#view [data-evf]").forEach(b => b.onclick = () => { S.evFiltro = b.dataset.evf; render(); });
   $$("#view [data-day]").forEach(b => b.onclick = () => S.visitante ? sheetDiaV(b.dataset.day) : sheetDia(b.dataset.day));
   const vf = $("#voltarFixos"); if(vf) vf.onclick = sheetVoltar;
+  bindAniv();
   const lb = $("#liveBtn"); if(lb) lb.onclick = sheetPessoas;
   const db = $("#desmBtn"); if(db) db.onclick = () => { const a = S.agenda.find(x => x.aula_id === db.dataset.aula); a && sheetDesmarcar(a); };
   const p = $("#prevM"), n = $("#nextM");

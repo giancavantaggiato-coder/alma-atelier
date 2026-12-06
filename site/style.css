@@ -1212,3 +1212,13 @@ body.c-desk .sheet .in{max-width:620px;border-radius:20px 20px 0 0}
 .e-fig-in input{flex:1;font:inherit;font-size:var(--t-body-s);height:40px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 16px;min-width:0}
 .e-fig-b{display:flex;gap:8px;margin-top:10px}
 @media (min-width:1500px){.e-wrap{--e-pad:64px}}
+
+/* ---- Aniversários ---- */
+.cell.aniv .n{color:var(--fg);text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:3px}
+.lg.aniv{width:auto;height:auto;border-radius:0;font-size:var(--t-label);line-height:16px;font-style:normal;color:var(--fg);text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:3px}
+.aglegenda .lg.aniv{margin-right:var(--s1)}
+.anivdia{margin-top:var(--s4)}
+.anivdia .quemlista{margin-top:var(--s1)}
+.aniver .quemlista{margin-top:var(--s2)}
+.aniver .quemli{border-bottom-color:transparent;padding:var(--s1) 0}
+.aniv-convite .btns{margin-top:var(--s3)}
