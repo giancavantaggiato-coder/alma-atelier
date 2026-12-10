@@ -131,4 +131,4 @@ O login é por código de 6 dígitos (e não por link) justamente para funcionar
 ## Recesso
 - Tabela `recessos` (migração 57): início, fim e título. Aparece para todos no app: aviso no Hoje (a partir de 3 semanas antes, até o fim) e faixa no calendário, com legenda "Recesso"; tocar no dia mostra o período e a data de volta.
 - `aplicar_recesso(id)` cancela as aulas do período sem gerar reposição e sem notificação de aula cancelada; reposição marcada nesses dias devolve o crédito. Aulas criadas depois dentro do período já nascem canceladas.
-- Recesso de fim de ano 2026/2027: de 20/12 a 06/01, aulas voltam em 07/01.
+- Recesso de fim de ano 2026/2027: de 20/12 a 05/01, aulas voltam na quarta 06/01.

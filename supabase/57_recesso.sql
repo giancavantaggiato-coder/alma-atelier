@@ -80,8 +80,8 @@ drop trigger if exists aulas_recesso_nova on public.aulas;
 create trigger aulas_recesso_nova before insert on public.aulas
   for each row execute function public.aulas_recesso_nova();
 
--- recesso de fim de ano 2026/2027: de 20/12 a 06/01, aulas voltam em 07/01
+-- recesso de fim de ano 2026/2027: de 20/12 a 05/01, aulas voltam na quarta 06/01 (ajustado depois no banco)
 insert into public.recessos (inicio, fim, titulo)
-select '2026-12-20', '2027-01-06', 'Recesso de fim de ano'
+select '2026-12-20', '2027-01-05', 'Recesso de fim de ano'
  where not exists (select 1 from public.recessos where inicio = '2026-12-20');
 select public.aplicar_recesso(id) from public.recessos where inicio = '2026-12-20';
