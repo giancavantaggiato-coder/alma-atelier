@@ -1923,7 +1923,7 @@ function anivDe(k){
 }
 const nomesAniv = l => { const n = l.map(p => p.sou_eu ? "você" : p.nome); return n.length > 1 ? `${n.slice(0, -1).join(", ")} e ${n[n.length - 1]}` : n[0] || ""; };
 const anivAria = l => l.length ? `, aniversário de ${nomesAniv(l)}` : "";
-const legendaAniv = () => (S.aniv || []).length ? `<span><i class="lg aniv">12</i>Aniversário</span>` : "";
+const legendaAniv = () => (S.aniv || []).length ? `<span><i class="lg aniv"></i>Aniversário</span>` : "";
 function anivNoMes(mes){ const y = mes.getFullYear(), m = mes.getMonth(), n = new Date(y, m + 1, 0).getDate();
   for(let d = 1; d <= n; d++) if(anivDe(dkey(new Date(y, m, d))).length) return true; return false; }
 /* bloco que entra na folha do dia, logo abaixo da data */

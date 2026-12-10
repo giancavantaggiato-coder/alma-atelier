@@ -1216,7 +1216,7 @@ body.c-desk .sheet .in{max-width:620px;border-radius:20px 20px 0 0}
 
 /* ---- Aniversários ---- */
 .cell.aniv .n{color:var(--fg);text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:3px}
-.lg.aniv{width:auto;height:auto;border-radius:0;font-size:var(--t-label);line-height:16px;font-style:normal;color:var(--fg);text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:3px}
+.lg.aniv{width:14px;height:2px;border-radius:1px;background:var(--gold);flex:none;vertical-align:middle}
 .aglegenda .lg.aniv{margin-right:var(--s1)}
 .anivdia{margin-top:var(--s4)}
 .anivdia .quemlista{margin-top:var(--s1)}
