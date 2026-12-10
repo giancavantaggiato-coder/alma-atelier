@@ -1223,3 +1223,14 @@ body.c-desk .sheet .in{max-width:620px;border-radius:20px 20px 0 0}
 .aniver .quemlista{margin-top:var(--s2)}
 .aniver .quemli{border-bottom-color:transparent;padding:var(--s1) 0}
 .aniv-convite .btns{margin-top:var(--s3)}
+
+/* ---- Recesso ---- */
+.tile.recaviso{margin-top:var(--s3);min-height:0;gap:var(--s2)}
+.tile.recaviso .sub{margin:0}
+.cell.recesso{background:color-mix(in srgb, var(--line) 45%, transparent)}
+.cell.recesso .n{color:var(--muted)}
+.cell.recesso.today .n{color:var(--fg)}
+.grid > .cell.recesso:nth-child(7n+1), .grid > .cell.recesso:not(.recesso + .recesso){border-top-left-radius:var(--s2);border-bottom-left-radius:var(--s2)}
+.grid > .cell.recesso:nth-child(7n), .grid > .cell.recesso:has(+ :not(.recesso)), .grid > .cell.recesso:last-child{border-top-right-radius:var(--s2);border-bottom-right-radius:var(--s2)}
+.lg.recesso{width:14px;height:10px;border-radius:3px;background:color-mix(in srgb, var(--line) 70%, transparent);vertical-align:middle}
+.aglegenda .lg.recesso{margin-right:var(--s1)}

@@ -127,3 +127,8 @@ O login é por código de 6 dígitos (e não por link) justamente para funcionar
 - **Calendário do mês** (aba Conteúdo, primeira visão): grade do mês com uma marca por publicação (A atelier, L loja, B blog; vazada = pauta, escura = em produção, amarela = pronta, cinza = publicada) e, embaixo, a lista compacta do mês por semana. "Aprovar N pautas" aprova as do mês. Tocar numa linha abre a tela de leitura.
 - **Estrutura** (migração 50): `cont_etapas` como fonte das etapas; `central_emails` com checagem de combinações válidas; `fin_contas.categoria` com lista fechada e contas mensais ligadas por `serie_id` (a próxima do mês não depende mais da descrição); aviso das 7h conta só o que depende da direção.
 - **Pauta e revisão** (migração 49): o cronograma entra como `pauta`; na aba Conteúdo → **Pautas**, a direção aprova uma a uma ou todas. Aprovada, vai para `texto` e a tarefa agendada "Central Alma: textos dos posts" (a cada 2h, das 8h às 20h) escreve o texto e a legenda e passa para `revisao_texto`, com aviso no celular. Tocar numa publicação abre a **tela de leitura** (slides separados por `---`, legenda à parte) com Aprovar, Pedir ajuste (coluna `ajuste`, o Claude reescreve) e Editar em tela cheia.
+
+## Recesso
+- Tabela `recessos` (migração 57): início, fim e título. Aparece para todos no app: aviso no Hoje (a partir de 3 semanas antes, até o fim) e faixa no calendário, com legenda "Recesso"; tocar no dia mostra o período e a data de volta.
+- `aplicar_recesso(id)` cancela as aulas do período sem gerar reposição e sem notificação de aula cancelada; reposição marcada nesses dias devolve o crédito. Aulas criadas depois dentro do período já nascem canceladas.
+- Recesso de fim de ano 2026/2027: de 20/12 a 06/01, aulas voltam em 07/01.

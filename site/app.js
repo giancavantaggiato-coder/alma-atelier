@@ -338,7 +338,7 @@ async function loadEventos(){
   const porEv = {}; (qv || []).forEach(q => (porEv[q.evento_id] ||= []).push(q));
   const nc = {}; (mc || []).forEach(m => nc[m.evento_id] = m.total);
   S.eventos = (data || []).map(e => ({ ...e, ini: new Date(e.inicia_em), fim: new Date(e.termina_em), quem: porEv[e.id] || [], nc: nc[e.id] || 0, foto_url: foto[e.id] || null, insAte: insAte[e.id] || null, divisao_mesa: !!mesa[e.id], dicas_presente: !!dicas[e.id] }));
-  await Promise.all([loadMesaPend(), loadDicasPend(), loadAmigoPend(), loadAniv()]);
+  await Promise.all([loadMesaPend(), loadDicasPend(), loadAmigoPend(), loadAniv(), loadRecessos()]);
 }
 /* fotinhas de quem vai ao evento (foto ou iniciais) */
 const avatarMini = q => q.avatar_url
@@ -789,6 +789,7 @@ function viewHoje(){
     ${!live && horaDoVinho() ? `<span class="brinde" aria-hidden="true">${ICO_BRINDE}</span>` : `<span class="dot"></span>`}<u>${live ? `${plural(live,"aluno","alunos")} em aula agora` : horaDoVinho() ? "Provavelmente brindando" : "Ninguém no atelier agora"}</u>
   </button>
   ${cartaoPush()}
+  ${avisoRecesso()}
   ${cartaoAniv()}
   ${aniversarioAtelier()}
   ${conviteAniv()}
@@ -837,6 +838,7 @@ function viewHojeV(){
     <p class="sub" style="font-size:var(--t-body)">${hoje.length ? `O atelier abre hoje às ${hh(hoje[0].ini)}.` : "Hoje o atelier não abre."}</p>
   </header>
   ${cartaoPush()}
+  ${avisoRecesso()}
   ${cartaoAniv()}
   ${conviteAniv()}
   ${avisoMesa()}
@@ -859,6 +861,7 @@ function viewAgendaV(){
     const dt = new Date(y,m,d), k = dkey(dt), list = byDay[k], isToday = +dt === +today;
     const cc = `cell${isToday ? " today" : ""}${dt < today ? " past" : ""}`;
     const av = anivDe(k), cca = cc + (av.length ? " aniv" : ""), avTxt = anivAria(av);
+    if(recessoDe(k)){ cells += celulaRecesso(cca, k, d, m, avTxt); continue; }
     if(!list){ cells += av.length ? `<button class="${cca}" data-day="${k}" aria-label="${d} de ${MES[m]}${avTxt}"><span class="slot"></span><span class="n tnum">${d}</span></button>` : `<div class="${cc}"><span class="slot"></span><span class="n tnum">${d}</span></div>`; continue; }
     const ab = list.filter(a => !a.cancelada), qtd = ab.reduce((t,a) => t + a.ocupadas, 0);
     const cls = !ab.length ? "c off" : ab.every(a => a.fim <= now()) ? "c done eqc" : "c eqc vis";
@@ -873,7 +876,7 @@ function viewAgendaV(){
   </div>
   <div class="wk"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div>
   <div class="grid">${cells}</div>
-  ${anivNoMes(S.mes) ? `<div class="legenda" aria-hidden="true">${legendaAniv()}</div>` : ""}
+  ${anivNoMes(S.mes) || recessoNoMes(S.mes) ? `<div class="legenda" aria-hidden="true">${recessoNoMes(S.mes) ? legendaRecesso() : ""}${anivNoMes(S.mes) ? legendaAniv() : ""}</div>` : ""}
   <div class="credits off"><span><b>Reposições</b> <span style="color:var(--muted)">${AVISO_V.toLowerCase()}</span></span></div>
 `;
 }
@@ -944,6 +947,7 @@ function viewAgenda(){
     const dt = new Date(y,m,d), k = dkey(dt), list = byDay[k], isToday = +dt === +today;
     const cc = `cell${isToday ? " today" : ""}${dt < today ? " past" : ""}`;
     const av = anivDe(k), cca = cc + (av.length ? " aniv" : ""), avTxt = anivAria(av);
+    if(recessoDe(k)){ cells += celulaRecesso(cca, k, d, m, avTxt); continue; }
     if(!list){ cells += av.length ? `<button class="${cca}" data-day="${k}" aria-label="${d} de ${MES[m]}${avTxt}"><span class="slot"></span><span class="n tnum">${d}</span></button>` : `<div class="${cc}"><span class="slot"></span><span class="n tnum">${d}</span></div>`; continue; }
     let cls = dayInfo(list).replace(" sm", " cnt");
     if(S.justGrew === k) cls += " grow";
@@ -962,7 +966,7 @@ function viewAgenda(){
   </div>
   <div class="wk"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div>
   <div class="grid">${cells}</div>
-  <div class="legenda" aria-hidden="true"><span><i class="lg mine"></i>Seu dia</span><span><i class="lg vaga"></i>Com vaga</span><span><i class="lg cheio"></i>Lotado</span>${(S.espera || []).length ? `<span><i class="lg espera"></i>Na espera</span>` : ""}${legendaAniv()}</div>
+  <div class="legenda" aria-hidden="true"><span><i class="lg mine"></i>Seu dia</span><span><i class="lg vaga"></i>Com vaga</span><span><i class="lg cheio"></i>Lotado</span>${(S.espera || []).length ? `<span><i class="lg espera"></i>Na espera</span>` : ""}${recessoNoMes(S.mes) ? legendaRecesso() : ""}${legendaAniv()}</div>
   ${repoLivre() ? `<div class="credits"><span><b>Reposições sem limite</b> <span style="color:var(--muted)">marque quantas quiser</span></span></div>
   <div class="hint"><span>Toque num dia com vaga para marcar uma reposição.</span><span>Toque no seu dia para desmarcar ou remarcar.</span></div>` : livre() ? `<div class="credits"><span><b>Plano livre</b> <span style="color:var(--muted)">sem limite de aulas</span></span></div>
   <div class="hint"><span>Toque num dia com vaga para marcar uma aula.</span><span>Toque numa aula marcada para desmarcar.</span></div>` : `<div class="credits">
@@ -1808,6 +1812,7 @@ function viewHojeEq(){
   <button class="live" id="liveBtn" ${live ? "" : "disabled"}>
     ${!live && !agora && horaDoVinho() ? `<span class="brinde" aria-hidden="true">${ICO_BRINDE}</span>` : `<span class="dot"></span>`}<u>${live ? `${plural(live,"aluno","alunos")} em aula agora` : agora ? "Aula agora, ninguém confirmado" : horaDoVinho() ? "Provavelmente brindando" : "Sem aula no momento"}</u>
   </button>
+  ${avisoRecesso()}
   ${cartaoAniv()}
   ${conviteAniv()}
   ${avisoDicas()}
@@ -1902,6 +1907,39 @@ function sheetPerfilEq(){
     const { error } = await sb.rpc("atualizar_equipe", { p_nome: $("#pfNome").value, p_cargo: $("#pfCargo").value });
     if(error){ busy(b, false); return toast(errMsg(error)); }
     closeSheet(); toast("Perfil salvo"); loadPainel(); };
+}
+
+/* ---------- Recesso ----------
+   Período em que o atelier fecha (tabela recessos). Aparece para todos: aviso no Hoje e faixa no calendário. */
+async function loadRecessos(){
+  const { data, error } = await sb.from("recessos").select("inicio,fim,titulo").gte("fim", dkey(addDays(new Date(), -120))).order("inicio");
+  if(!error) S.recessos = data || [];
+}
+const recessoDe = k => (S.recessos || []).find(r => k >= r.inicio && k <= r.fim) || null;
+const diaMes = d => `${d.getDate()} de ${MES[d.getMonth()]}`;
+const voltaRecesso = r => addDays(fromKey(r.fim), 1);
+const recessoNoMes = mes => { const a = dkey(new Date(mes.getFullYear(), mes.getMonth(), 1)), b = dkey(new Date(mes.getFullYear(), mes.getMonth() + 1, 0)); return (S.recessos || []).some(r => r.inicio <= b && r.fim >= a); };
+const legendaRecesso = () => `<span><i class="lg recesso"></i>Recesso</span>`;
+function textoRecesso(r){
+  const hoje = dkey(now()), volta = `As aulas voltam em ${diaMes(voltaRecesso(r))}.`;
+  return hoje >= r.inicio ? `O atelier está em recesso até ${diaMes(fromKey(r.fim))}. ${volta}` : `O atelier fica fechado de ${diaMes(fromKey(r.inicio))} a ${diaMes(fromKey(r.fim))}. ${volta}`;
+}
+/* aviso no Hoje: aparece até 3 semanas antes e some quando o recesso termina */
+function avisoRecesso(){
+  const hoje = dkey(now()), lim = dkey(addDays(now(), 21));
+  const r = (S.recessos || []).find(x => x.fim >= hoje && x.inicio <= lim); if(!r) return "";
+  return `<section class="tile wide recaviso"><div class="tl"><h2 class="tt">${esc(r.titulo)}</h2></div><p class="sub">${textoRecesso(r)}</p></section>`;
+}
+function sheetRecesso(k){
+  const r = recessoDe(k), d = fromKey(k);
+  sheet(`<p class="label">${esc(r.titulo)}</p><h3 class="h5">${cap1(WD[d.getDay()])}, ${dm(d)}</h3>
+    <p class="sub">${textoRecesso(r)}</p>
+    <div class="btns"><button class="btn ghost" data-close>Fechar</button></div>`);
+  comAniv(k);
+}
+/* célula do calendário num dia de recesso */
+function celulaRecesso(cc, k, d, m, avTxt, attr = "data-day"){
+  return `<button class="${cc} recesso" ${attr}="${k}" aria-label="${d} de ${MES[m]}, recesso${avTxt}"><span class="slot"></span><span class="n tnum">${d}</span></button>`;
 }
 
 /* ---------- Aniversários ----------
@@ -2275,6 +2313,7 @@ function viewEquipe(){
       const agDot = ag.length ? `<span class="agdot${agp ? "" : " feito"}" aria-hidden="true"></span>` : "";
       const agTxt = ag.length ? `, ${agp ? plural(agp, "pendência sua", "pendências suas") : "agenda feita"}` : "";
       const av = anivDe(k), cca = cc + (av.length ? " aniv" : ""), avTxt = anivAria(av);
+      if(recessoDe(k)){ cells += celulaRecesso(cca, k, d, m, `${agTxt}${avTxt}`, "data-eqdia").replace(`<span class="n tnum">${d}</span>`, `<span class="n tnum">${d}</span>${agDot}`); continue; }
       if(!list){ cells += agendaLigada() || av.length ? `<button class="${cca}" data-eqdia="${k}" aria-label="${d} de ${MES[m]}${agTxt}${avTxt}"><span class="slot"></span><span class="n tnum">${d}</span>${agDot}</button>` : `<div class="${cc}"><span class="slot"></span><span class="n tnum">${d}</span></div>`; continue; }
       const abertas = list.filter(a => !a.cancelada), qtd = abertas.reduce((t,a) => t + a.ocupadas, 0);
       const cls = !abertas.length ? "c off" : abertas.every(a => a.fim <= now()) ? "c done eqc" : "c eqc" + (qtd ? " cheio" : "");
@@ -2287,7 +2326,7 @@ function viewEquipe(){
       </div>
       <div class="wk"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div>
       <div class="grid">${cells}</div>
-      <div class="hint"><span>Toque no dia para ver quem estará no atelier${agendaLigada() ? " e a sua agenda" : ""}.</span>${agendaLigada() ? `<span class="aglegenda"><span class="agdot"></span>Dia com tarefa ou compromisso seu</span>` : ""}${anivNoMes(E.mes) ? `<span class="aglegenda">${legendaAniv()}</span>` : ""}</div>`;
+      <div class="hint"><span>Toque no dia para ver quem estará no atelier${agendaLigada() ? " e a sua agenda" : ""}.</span>${agendaLigada() ? `<span class="aglegenda"><span class="agdot"></span>Dia com tarefa ou compromisso seu</span>` : ""}${recessoNoMes(E.mes) ? `<span class="aglegenda">${legendaRecesso()}</span>` : ""}${anivNoMes(E.mes) ? `<span class="aglegenda">${legendaAniv()}</span>` : ""}</div>`;
   } else if(E.sec === "pessoas"){
     const f = ["todos","alunos","suspensos","ex"].includes(E.filtro) ? E.filtro : "alunos", q = (E.busca || "").toLowerCase();
     const grupos = { todos: p => ["aluno","pausado","ex_aluno"].includes(p.vinculo), alunos: p => p.vinculo === "aluno" && !p.fantasma,
@@ -2352,14 +2391,16 @@ async function sheetDiaEq(k){
   const fila = {}; (esp || []).filter(e => e.pessoas && !e.pessoas.fantasma).forEach(e => (fila[e.aula_id] ||= []).push(e.pessoas.nome || "Aluno"));
   const aulas = {}; (data || []).forEach(r => { (aulas[r.aula_id] ||= { ...r, ini: new Date(r.inicia_em), fim: new Date(r.termina_em), pessoas: [] }); if(r.reserva_id) aulas[r.aula_id].pessoas.push(r); });
   const lista = Object.values(aulas);
-  const motivo = { desmarcada: "desmarcou", ausencia_tardia: "avisou em cima da hora", aula_cancelada: "aula cancelada", falta: "faltou" };
-  sheet(`<p class="label">Atelier</p><h3 class="h5">${cap1(WD[d.getDay()])}, ${dm(d)}</h3>
+  const rc = recessoDe(k);
+  const motivo = { desmarcada: "desmarcou", ausencia_tardia: "avisou em cima da hora", aula_cancelada: rc ? "recesso" : "aula cancelada", falta: "faltou" };
+  sheet(`<p class="label">${rc ? esc(rc.titulo) : "Atelier"}</p><h3 class="h5">${cap1(WD[d.getDay()])}, ${dm(d)}</h3>
+    ${rc ? `<p class="sub">${textoRecesso(rc)}</p>` : ""}
     ${blocoAgendaDia(k)}
     ${agendaLigada() ? `<p class="label agaulas">Aulas</p>` : ""}
     ${lista.length ? lista.map(a => {
       const vem = a.pessoas.filter(p => ["confirmada","presente"].includes(p.status));
       const fora = a.pessoas.filter(p => !["confirmada","presente"].includes(p.status));
-      return `<div class="eqaula"><div class="row"><p class="title">${hh(a.ini)} às ${hh(a.fim)}</p><span class="sub tnum">${a.cancelada ? "cancelada" : `${vem.length} de ${a.capacidade} vagas`}</span></div>
+      return `<div class="eqaula"><div class="row"><p class="title">${hh(a.ini)} às ${hh(a.fim)}</p><span class="sub tnum">${a.cancelada ? (rc ? "recesso" : "cancelada") : `${vem.length} de ${a.capacidade} vagas`}</span></div>
         ${vem.length ? vem.map(p => `<div class="prow"><span class="nm">${esc(p.aluno_nome)}</span>${p.tipo === "reposicao" ? `<span class="meta">reposição</span>` : ""}</div>`).join("") : `<p class="sub">Ninguém marcado.</p>`}
         ${fora.length ? `<p class="sub" style="margin-top:var(--s2)">Não vêm: ${fora.map(p => `${esc(firstName(p.aluno_nome))} (${motivo[p.status] || p.status})`).join(", ")}</p>` : ""}
         ${(fila[a.aula_id] || []).length ? `<p class="sub" style="margin-top:var(--s2)">Lista de espera: ${fila[a.aula_id].map(n => esc(firstName(n))).join(", ")}</p>` : ""}</div>`; }).join("") : `<p class="sub agfechado">Atelier fechado neste dia.</p>`}
@@ -3408,7 +3449,7 @@ function bind(){
   $$("#view [data-ev]").forEach(b => b.onclick = () => abrirEvento(b.dataset.ev));
   bindEventoPag();
   $$("#view [data-evf]").forEach(b => b.onclick = () => { S.evFiltro = b.dataset.evf; render(); });
-  $$("#view [data-day]").forEach(b => b.onclick = () => S.visitante ? sheetDiaV(b.dataset.day) : sheetDia(b.dataset.day));
+  $$("#view [data-day]").forEach(b => b.onclick = () => recessoDe(b.dataset.day) ? sheetRecesso(b.dataset.day) : S.visitante ? sheetDiaV(b.dataset.day) : sheetDia(b.dataset.day));
   const vf = $("#voltarFixos"); if(vf) vf.onclick = sheetVoltar;
   bindAniv();
   const lb = $("#liveBtn"); if(lb) lb.onclick = sheetPessoas;
