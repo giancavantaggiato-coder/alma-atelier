@@ -47,6 +47,8 @@ var K="alma-familia-2026", CHAVE="alma-amigo-secreto-familia";
 var NOMES=["Sidney","Sueli","Ciro","Terezinha","Giancarlo","Victor","Vó Maria","Enzo","Jessica","Pyetro","Antonella","Luci","Sergio"];
 var tela=document.getElementById("tela");
 var RENOMEAR={"Pietro":"Pyetro"};function nomeOk(x){return RENOMEAR[x]||x;}
+var SUPA="https://iyfrfckynkcqkiorxhny.supabase.co/rest/v1/familia_amigo_aberturas",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml5ZnJmY2t5bmtjcWtpb3J4aG55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MjY1NjAsImV4cCI6MjEwODAwMjU2MH0.TVLmjOempcZDq46BG82PeadNGP3w8QhFmup6wrNy_uw";
+function cab(x){var h={"apikey":ANON,"Authorization":"Bearer "+ANON,"Content-Type":"application/json"};for(var k in x)h[k]=x[k];return h;}
 var VALOR="Presente entre R$ 50 e R$ 100";
 
 function el(tag,attrs,txt){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}if(txt!=null)e.textContent=txt;return e;}
@@ -80,6 +82,7 @@ function revelar(tok){
   var s=el("p",{class:"sub"},"Este link é só seu. Toque quando estiver sozinho para ver quem você tirou.");w.appendChild(s);
   var b=el("button",{class:"pri"},"Ver quem eu tirei");w.appendChild(b);
   b.onclick=function(){
+    try{fetch(SUPA,{method:"POST",headers:cab({"Prefer":"resolution=ignore-duplicates,return=minimal"}),body:JSON.stringify({sorteio:d.s||"antigo",nome:nomeOk(d.d)})}).catch(function(){});}catch(_){}
     limpa();var v=el("div",{class:"revela"});tela.appendChild(v);
     v.appendChild(el("p",{class:"label"},nomeOk(d.d)+", você tirou"));
     v.appendChild(el("div",{class:"par"},nomeOk(d.r)));
@@ -104,31 +107,33 @@ function organizar(){
     var u={};for(var i=0;i<n.length;i++){var k=n[i].toLowerCase();if(u[k]){er.textContent="O nome "+n[i]+" aparece duas vezes. Diferencie com a inicial do sobrenome.";return;}u[k]=1;}
     if(n.length<3){er.textContent="Coloque pelo menos 3 nomes.";return;}
     var a=n.slice();for(var j=a.length-1;j>0;j--){var r=aleatorio(j+1),t=a[j];a[j]=a[r];a[r]=t;}
-    var links={};for(var m=0;m<a.length;m++)links[a[m]]=codifica({d:a[m],r:a[(m+1)%a.length],x:aleatorio(1e6)});
-    var st={nomes:n,links:links,enviados:{}};
+    var id="f"+Date.now().toString(36)+aleatorio(1e6).toString(36);
+    var links={};for(var m=0;m<a.length;m++)links[a[m]]=codifica({d:a[m],r:a[(m+1)%a.length],s:id,x:aleatorio(1e6)});
+    var st={id:id,nomes:n,links:links,enviados:{}};
     try{localStorage.setItem(CHAVE,JSON.stringify(st));}catch(_){}
     lista(st);
   };
 }
 
 function lista(st){
-  limpa();
+  limpa();var tags={};var sid=st.id||"antigo";
   function salva(){try{localStorage.setItem(CHAVE,JSON.stringify(st));}catch(_){}}
   var env=Object.keys(st.enviados).length;
   tela.appendChild(el("p",{class:"label"},"Sorteio feito"));
   tela.appendChild(el("h1",null,"Envie os links"));
   var info=el("p",{class:"sub"},"Mande cada link para a própria pessoa, numa conversa individual. Não abra o link de ninguém. "+env+" de "+st.nomes.length+" enviados.");
-  info.style.marginBottom="24px";tela.appendChild(info);
+  info.style.marginBottom="8px";tela.appendChild(info);
+  var cont=el("p",{class:"sub"},"Carregando quem já abriu…");cont.style.marginBottom="24px";tela.appendChild(cont);
   st.nomes.forEach(function(n){
     var link=base()+"#"+st.links[n];
     var msg="Oi, "+nomeOk(n)+". Este é o seu link do amigo secreto da família. "+VALOR+". Abra só você: "+link;
     var row=el("div",{class:"row"});
     var nm=el("div",{class:"nome"});nm.appendChild(el("span",null,nomeOk(n)));
-    var tag=el("small",st.enviados[n]?{class:"ok"}:null,st.enviados[n]?"Enviado":"Pendente");nm.appendChild(tag);row.appendChild(nm);
+    var tag=el("small",st.enviados[n]?{class:"ok"}:null,st.enviados[n]?"Enviado":"Pendente");tags[nomeOk(n)]=tag;nm.appendChild(tag);row.appendChild(nm);
     var ac=el("div",{class:"acoes"});
     var wa=el("a",{class:"btn pri",href:"https://wa.me/?text="+encodeURIComponent(msg),target:"_blank",rel:"noopener"},"WhatsApp");wa.style.marginTop="0";
     var cp=el("button",{class:"sec"},"Copiar link");
-    function marca(){st.enviados[n]=1;salva();tag.className="ok";tag.textContent="Enviado";}
+    function marca(){st.enviados[n]=1;salva();if(tag.textContent!=="Abriu"){tag.className="ok";tag.textContent="Enviado";}}
     wa.onclick=marca;
     cp.onclick=function(){
       var ok=function(){cp.textContent="Copiado";marca();setTimeout(function(){cp.textContent="Copiar link";},1500);};
@@ -137,6 +142,15 @@ function lista(st){
     };
     ac.appendChild(wa);ac.appendChild(cp);row.appendChild(ac);tela.appendChild(row);
   });
+  var at=el("button",{class:"sec"},"Atualizar quem abriu");at.style.marginTop="24px";tela.appendChild(at);
+  function abertos(){
+    fetch(SUPA+"?select=nome&sorteio=eq."+encodeURIComponent(sid),{headers:cab({})}).then(function(x){return x.json();}).then(function(rows){
+      if(!Array.isArray(rows))return;var c=0;
+      rows.forEach(function(o){var t=tags[o.nome];if(t){t.className="ok";t.style.background="#000";t.style.color="#FEFCE6";t.textContent="Abriu";c++;}});
+      cont.textContent=c+" de "+st.nomes.length+" já abriram o link.";
+    }).catch(function(){cont.textContent="Não foi possível ver quem abriu agora. Tente atualizar.";});
+  }
+  at.onclick=abertos;abertos();
   var r=el("button",{class:"ghost"},"Refazer sorteio");tela.appendChild(r);
   r.onclick=function(){
     if(!r.dataset.ok){r.dataset.ok="1";r.textContent="Toque de novo para refazer. Links já enviados continuam mostrando o sorteio antigo.";return;}
