@@ -44,8 +44,10 @@ button,a.btn{font:inherit;font-size:16px;font-weight:500;height:52px;border-radi
 <script>
 (function(){
 var K="alma-familia-2026", CHAVE="alma-amigo-secreto-familia";
-var NOMES=["Sidney","Sueli","Ciro","Terezinha","Giancarlo","Victor","Vó Maria","Enzo","Jessica","Pietro","Antonella","Luci","Sergio"];
+var NOMES=["Sidney","Sueli","Ciro","Terezinha","Giancarlo","Victor","Vó Maria","Enzo","Jessica","Pyetro","Antonella","Luci","Sergio"];
 var tela=document.getElementById("tela");
+var RENOMEAR={"Pietro":"Pyetro"};function nomeOk(x){return RENOMEAR[x]||x;}
+var VALOR="Presente entre R$ 50 e R$ 100";
 
 function el(tag,attrs,txt){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}if(txt!=null)e.textContent=txt;return e;}
 function limpa(){tela.innerHTML="";}
@@ -74,13 +76,14 @@ function revelar(tok){
     return;
   }
   w.appendChild(el("p",{class:"label"},"Amigo secreto da família"));
-  w.appendChild(el("h1",null,"Olá, "+d.d));
+  w.appendChild(el("h1",null,"Olá, "+nomeOk(d.d)));
   var s=el("p",{class:"sub"},"Este link é só seu. Toque quando estiver sozinho para ver quem você tirou.");w.appendChild(s);
   var b=el("button",{class:"pri"},"Ver quem eu tirei");w.appendChild(b);
   b.onclick=function(){
     limpa();var v=el("div",{class:"revela"});tela.appendChild(v);
-    v.appendChild(el("p",{class:"label"},d.d+", você tirou"));
-    v.appendChild(el("div",{class:"par"},d.r));
+    v.appendChild(el("p",{class:"label"},nomeOk(d.d)+", você tirou"));
+    v.appendChild(el("div",{class:"par"},nomeOk(d.r)));
+    var val=el("p",null,VALOR+".");val.style.marginBottom="8px";v.appendChild(val);
     v.appendChild(el("p",{class:"sub"},"Guarde segredo até o dia da troca."));
   };
 }
@@ -118,9 +121,9 @@ function lista(st){
   info.style.marginBottom="24px";tela.appendChild(info);
   st.nomes.forEach(function(n){
     var link=base()+"#"+st.links[n];
-    var msg="Oi, "+n+". Este é o seu link do amigo secreto da família. Abra só você: "+link;
+    var msg="Oi, "+nomeOk(n)+". Este é o seu link do amigo secreto da família. "+VALOR+". Abra só você: "+link;
     var row=el("div",{class:"row"});
-    var nm=el("div",{class:"nome"});nm.appendChild(el("span",null,n));
+    var nm=el("div",{class:"nome"});nm.appendChild(el("span",null,nomeOk(n)));
     var tag=el("small",st.enviados[n]?{class:"ok"}:null,st.enviados[n]?"Enviado":"Pendente");nm.appendChild(tag);row.appendChild(nm);
     var ac=el("div",{class:"acoes"});
     var wa=el("a",{class:"btn pri",href:"https://wa.me/?text="+encodeURIComponent(msg),target:"_blank",rel:"noopener"},"WhatsApp");wa.style.marginTop="0";
