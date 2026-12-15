@@ -332,12 +332,12 @@ async function loadAluno(){
   loadDiario().then(() => { if(["voce","diario"].includes(S.tab) && !precisaCompletar() && !NS.ativo) render(); }).catch(() => {});
 }
 async function loadEventos(){
-  let [{ data }, { data: qv, error: qe }, { data: mc }, { data: fo }] = await Promise.all([sb.rpc("eventos_lista"), sb.rpc("inscritos_eventos_perfil"), sb.rpc("mural_contagem"), sb.from("eventos").select("id,foto_url,inscricoes_ate,divisao_mesa,dicas_presente")]);
+  let [{ data }, { data: qv, error: qe }, { data: mc }, { data: fo }] = await Promise.all([sb.rpc("eventos_lista"), sb.rpc("inscritos_eventos_perfil"), sb.rpc("mural_contagem"), sb.from("eventos").select("id,foto_url,inscricoes_ate,divisao_mesa,dicas_presente,notificar")]);
   if(qe) ({ data: qv } = await sb.rpc("inscritos_eventos"));
-  const foto = {}, insAte = {}, mesa = {}, dicas = {}; (fo || []).forEach(f => { foto[f.id] = f.foto_url; mesa[f.id] = !!f.divisao_mesa; dicas[f.id] = !!f.dicas_presente; insAte[f.id] = f.inscricoes_ate ? new Date(f.inscricoes_ate) : null; });
+  const foto = {}, insAte = {}, mesa = {}, dicas = {}, notif = {}; (fo || []).forEach(f => { foto[f.id] = f.foto_url; mesa[f.id] = !!f.divisao_mesa; dicas[f.id] = !!f.dicas_presente; notif[f.id] = f.notificar !== false; insAte[f.id] = f.inscricoes_ate ? new Date(f.inscricoes_ate) : null; });
   const porEv = {}; (qv || []).forEach(q => (porEv[q.evento_id] ||= []).push(q));
   const nc = {}; (mc || []).forEach(m => nc[m.evento_id] = m.total);
-  S.eventos = (data || []).map(e => ({ ...e, ini: new Date(e.inicia_em), fim: new Date(e.termina_em), quem: porEv[e.id] || [], nc: nc[e.id] || 0, foto_url: foto[e.id] || null, insAte: insAte[e.id] || null, divisao_mesa: !!mesa[e.id], dicas_presente: !!dicas[e.id] }));
+  S.eventos = (data || []).map(e => ({ ...e, ini: new Date(e.inicia_em), fim: new Date(e.termina_em), quem: porEv[e.id] || [], nc: nc[e.id] || 0, foto_url: foto[e.id] || null, insAte: insAte[e.id] || null, divisao_mesa: !!mesa[e.id], dicas_presente: !!dicas[e.id], notificar: notif[e.id] !== false }));
   await Promise.all([loadMesaPend(), loadDicasPend(), loadAmigoPend(), loadAniv(), loadRecessos()]);
 }
 /* fotinhas de quem vai ao evento (foto ou iniciais) */
@@ -2587,7 +2587,8 @@ function sheetTurmaEq(id){
 function toLocalInput(d){ return `${dkey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 function sheetEventoEq(id){
   const base = addDays(startOfDay(new Date()), 7); base.setHours(9);
-  const e = id === "novo" ? { tipo:"", titulo:"", ini: base, fim: new Date(+base + 3*36e5), publicado: true } : S.eventos.find(x => x.id === id);
+  const e = id === "novo" ? { tipo:"", titulo:"", ini: base, fim: new Date(+base + 3*36e5), publicado: true, notificar: true } : S.eventos.find(x => x.id === id);
+  const jaAvisou = id !== "novo" && e.publicado && e.notificar;
   sheet(`<p class="label">${id === "novo" ? "Novo evento" : "Evento"}</p><h3 class="h5">${esc(e.titulo || "Evento")}</h3>
     <form class="form" id="evForm">
       <label class="field"><span>Tipo</span><input id="e_tipo" list="tiposEv" value="${esc(e.tipo)}" placeholder="Modelo vivo" required></label>
@@ -2599,6 +2600,7 @@ function sheetEventoEq(id){
       <div class="row2"><label class="field"><span>Vagas (vazio = sem limite)</span><input id="e_vagas" type="number" min="1" value="${esc(e.vagas)}"></label><label class="field"><span>Valor</span><input id="e_preco" value="${esc(e.preco_texto)}" placeholder="R$ 90 / alunos R$ 70"></label></div>
       <label class="field"><span>Inscrições até (vazio = até o início)</span><input id="e_insate" type="date" value="${e.insAte ? dkey(e.insAte) : ""}"></label>
       <label class="check"><input type="checkbox" id="e_pub" ${e.publicado ? "checked" : ""}>Visível para os alunos</label>
+      <label class="check"><input type="checkbox" id="e_notif" ${e.notificar ? "checked" : ""} ${jaAvisou ? "disabled" : ""}>${jaAvisou ? "Alunos já notificados" : "Notificar todos os alunos ao salvar"}</label>
       <label class="check"><input type="checkbox" id="e_mesa" ${e.divisao_mesa ? "checked" : ""}>Dividir quem leva salgado, doce e vinho</label>
       <label class="check"><input type="checkbox" id="e_dicas" ${e.dicas_presente ? "checked" : ""}>Amigo secreto: cada um escreve dicas do presente</label>
       ${e.foto_url ? `<label class="check"><input type="checkbox" id="e_semfoto">Tirar a foto do topo</label>` : ""}
@@ -2610,14 +2612,15 @@ function sheetEventoEq(id){
     const row = { tipo: $("#e_tipo").value.trim(), titulo: $("#e_tit").value.trim(), descricao: $("#e_desc").value.trim() || null,
       inicia_em: new Date($("#e_ini").value).toISOString(), termina_em: new Date($("#e_fim").value).toISOString(),
       local: $("#e_local").value.trim() || null, vagas: $("#e_vagas").value ? +$("#e_vagas").value : null, preco_texto: $("#e_preco").value.trim() || null, publicado: $("#e_pub").checked,
-      inscricoes_ate: $("#e_insate").value ? new Date($("#e_insate").value + "T23:59:59").toISOString() : null, divisao_mesa: $("#e_mesa").checked, dicas_presente: $("#e_dicas").checked };
+      inscricoes_ate: $("#e_insate").value ? new Date($("#e_insate").value + "T23:59:59").toISOString() : null, divisao_mesa: $("#e_mesa").checked, dicas_presente: $("#e_dicas").checked, notificar: $("#e_notif").checked };
     if($("#e_semfoto") && $("#e_semfoto").checked) row.foto_url = null;
     try{
       if(!row.tipo || !row.titulo) throw new Error("Preencha tipo e título.");
       if(new Date(row.termina_em) <= new Date(row.inicia_em)) throw new Error("O fim precisa ser depois do início.");
       const { error } = id === "novo" ? await sb.from("eventos").insert(row) : await sb.from("eventos").update(row).eq("id", id);
       if(error) throw error;
-      closeSheet(); toast("Evento salvo"); await loadEventos(); render();
+      const avisou = row.publicado && row.notificar && !jaAvisou && new Date(row.inicia_em) > new Date();
+      closeSheet(); toast(avisou ? "Evento salvo e alunos notificados" : "Evento salvo"); await loadEventos(); render();
     }catch(ex){ const e = $("#fErr"); e.textContent = errMsg(ex); e.hidden = false; busy(btn, false); }
   };
 }
