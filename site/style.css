@@ -1235,16 +1235,7 @@ body.c-desk .sheet .in{max-width:620px;border-radius:20px 20px 0 0}
 .lg.recesso{width:14px;height:10px;border-radius:3px;background:color-mix(in srgb, var(--line) 70%, transparent);vertical-align:middle}
 .aglegenda .lg.recesso{margin-right:var(--s1)}
 
-/* um pensamento (bloco no perfil e folha) */
-.tile.pensa{min-height:0;gap:var(--s3);width:100%}
-.pensa .tl{align-items:center}
-.pensa .ind{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}
-.pensa .ind.n{background:var(--past-ink)}
-.pensa-de{font-size:var(--t-title);line-height:24px;font-weight:500;letter-spacing:-.01em}
-.pensa .tt{color:var(--muted)}
-.frase{margin:var(--s4) 0 var(--s5);display:flex;flex-direction:column}
-.frase-logo{width:88px;height:auto;display:block}
-.frase blockquote{margin:var(--s7) 0 var(--s5);font-size:var(--t-h4);line-height:36px;font-weight:500;letter-spacing:-.02em;text-wrap:balance}
-.frase figcaption{display:flex;flex-direction:column;font-size:var(--t-body)}
-.frase figcaption b{font-weight:500}
-.frase figcaption span{font-size:var(--t-body-s);color:var(--muted)}
+/* frase e autor (página Você) */
+.tile.frase{min-height:0;gap:var(--s3);margin:0}
+.frase blockquote{margin:0;font-size:var(--t-title);line-height:26px;font-weight:500;letter-spacing:-.01em;text-wrap:pretty}
+.frase figcaption{font-size:var(--t-body-s);color:var(--muted)}

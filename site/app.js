@@ -774,20 +774,11 @@ function linhaRitmo(){
   const t = textoRitmo(e);
   return `<p class="ritmo-falta">${t.titulo}. ${t.texto}</p>`;
 }
-/* ---------- um pensamento: bloco na página Você, muda todo dia, abre numa folha ---------- */
+/* ---------- frase e autor na página Você: muda todo dia, uma para cada aluno ---------- */
 const fraseId = () => (S.aluno && S.aluno.id) || (S.visitante && S.visitante.id) || "alma";
-const fraseLida = v => { try{ const k = "alma-frase-lida"; if(v === undefined) return localStorage.getItem(k) === dkey(now()); localStorage.setItem(k, dkey(now())); }catch(_){} return !!v; };
 function blocoFrase(){
-  return `<button class="tile wide pensa" id="fraseBtn"><span class="tl"><span class="tt">Um pensamento</span><span class="ind${fraseLida() ? " n" : ""}"></span></span><span class="pensa-de">${esc(fraseDoDia(fraseId(), now()).autor)}</span></button>`;
-}
-function sheetFrase(){
   const f = fraseDoDia(fraseId(), now());
-  fraseLida(true);
-  const ind = $("#fraseBtn .ind"); if(ind) ind.classList.add("n");
-  sheet(`<figure class="frase">${LOGO_ALMA.replace('class="auth-logo"', 'class="frase-logo"')}
-    <blockquote>${esc(f.texto)}</blockquote>
-    <figcaption><b>${esc(f.autor)}</b>${f.fonte ? `<span>${esc(f.fonte)}</span>` : ""}</figcaption></figure>
-    <div class="btns"><button class="btn ghost" data-close>Fechar</button></div>`);
+  return `<figure class="tile wide frase"><blockquote>${esc(f.texto)}</blockquote><figcaption>${esc(f.autor)}</figcaption></figure>`;
 }
 function viewHoje(){
   const n = now(), cur = currentClass(), hoje = todayClasses().filter(a => a.ini > n);
@@ -925,7 +916,7 @@ function viewVoceV(){
   </header>
   <section class="tile wide v-aviso" style="margin-top:var(--s6)"><div class="tl"><h2 class="tt">Acesso reduzido</h2><span class="chip">${rotuloV()}</span></div>
     <p class="sub">Você vê a agenda do atelier (quantos alunos vêm em cada dia) e os eventos. ${S.visitante.vinculo === "pausado" ? "Você também participa dos eventos e pode colocar sua foto e capa. Marcar aulas e ter reposições voltam quando a sua matrícula for reativada." : "Você também pode se inscrever nos eventos. Para marcar aulas e ter reposições, é só voltar às aulas."}</p></section>
-  <div class="tiles pensa-v">${blocoFrase()}</div>
+  <div class="tiles">${blocoFrase()}</div>
   <div class="list ajustes">
     ${linhaAniv()}
     ${linhaTema()}
@@ -3474,7 +3465,6 @@ function bind(){
   $$("#view [data-day]").forEach(b => b.onclick = () => recessoDe(b.dataset.day) ? sheetRecesso(b.dataset.day) : S.visitante ? sheetDiaV(b.dataset.day) : sheetDia(b.dataset.day));
   const vf = $("#voltarFixos"); if(vf) vf.onclick = sheetVoltar;
   bindAniv();
-  const fb = $("#fraseBtn"); if(fb) fb.onclick = sheetFrase;
   const lb = $("#liveBtn"); if(lb) lb.onclick = sheetPessoas;
   const db = $("#desmBtn"); if(db) db.onclick = () => { const a = S.agenda.find(x => x.aula_id === db.dataset.aula); a && sheetDesmarcar(a); };
   const p = $("#prevM"), n = $("#nextM");

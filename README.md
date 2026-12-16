@@ -110,8 +110,8 @@ O login é por código de 6 dígitos (e não por link) justamente para funcionar
 - Banco: tabela `evento_mesa`, funções `mesa_evento`, `escolher_mesa`, `sair_mesa`, `equipe_definir_mesa`, `mesa_pendentes` (migração 40).
 - Mais de uma opção: depois da escolha principal, a pessoa pode tocar em "Levar mais alguma coisa" e somar algo em outra categoria (ex.: doce e também vinho). O que é a mais não ocupa vaga. A equipe faz o mesmo pela ficha da pessoa (Adicionar algo a mais). Banco: coluna `extra`, função `mesa_extra` e `equipe_definir_mesa(..., p_extra)` (migração 41).
 
-## Um pensamento
-- Bloco na página Você do aluno (e do acesso reduzido), antes dos ajustes: mostra o autor e abre a frase numa folha. Ponto dourado até ser aberta no dia.
+## Frase na página Você
+- Bloco na página Você do aluno (e do acesso reduzido), antes dos ajustes: só a frase e o autor, sem título e sem abrir nada.
 - Acervo em `site/frases.js` (90 frases com origem conferida, tradução livre: artes plásticas, cinema, música, literatura, fotografia, teoria e cozinha). Cada aluno vê uma por dia, diferente dos outros: a posição sai do id da pessoa e da data, sem nada no banco. Com gente nova, duas pessoas podem coincidir; nesse caso, trocar `FRASE_SAL`.
 
 ## Central (oculta)
