@@ -19,6 +19,8 @@ const sb = window.supabase.createClient(CFG.url, CFG.key, {
 });
 
 const MAX_CRED = 8;
+/* Central escondida por enquanto (menu e bloco no Hoje). Para voltar, troque para false. */
+const CENTRAL_OCULTA = true;
 const WD = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const WDS = ["dom","seg","ter","qua","qui","sex","sáb"];
 const MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
@@ -280,7 +282,7 @@ async function loadMe(){
   S.visitante = !S.aluno && aluno && ["ex_aluno","pausado"].includes(aluno.vinculo) && aluno.acesso_app ? aluno : null;
   document.body.classList.toggle("limitado", !!S.visitante);
   S.equipe = !!eq; S.comoAluno = false; S.direcao = false;
-  if(S.equipe && !verAluno()){ const { data: dr } = await sb.rpc("sou_direcao"); S.direcao = dr === true; }
+  if(S.equipe && !verAluno() && !CENTRAL_OCULTA){ const { data: dr } = await sb.rpc("sou_direcao"); S.direcao = dr === true; }
   if(S.equipe && verAluno()){
     const { data: e } = await sb.from("equipe").select("fantasma_id").eq("auth_user_id", uid).maybeSingle();
     const { data: f } = e && e.fantasma_id ? await sb.from("pessoas").select("*").eq("id", e.fantasma_id).maybeSingle() : { data: null };
@@ -772,6 +774,21 @@ function linhaRitmo(){
   const t = textoRitmo(e);
   return `<p class="ritmo-falta">${t.titulo}. ${t.texto}</p>`;
 }
+/* ---------- frase do dia: última linha do Hoje, abre numa folha ---------- */
+const fraseId = () => (S.aluno && S.aluno.id) || (S.visitante && S.visitante.id) || "alma";
+const fraseLida = v => { try{ const k = "alma-frase-lida"; if(v === undefined) return localStorage.getItem(k) === dkey(now()); localStorage.setItem(k, dkey(now())); }catch(_){} return !!v; };
+function linhaFrase(){
+  return `<button class="li" id="fraseBtn"><span class="ind${fraseLida() ? " n" : ""}"></span>Frase do dia<span class="end">${esc(fraseDoDia(fraseId(), now()).autor)}</span></button>`;
+}
+function sheetFrase(){
+  const f = fraseDoDia(fraseId(), now());
+  fraseLida(true);
+  const ind = $("#fraseBtn .ind"); if(ind) ind.classList.add("n");
+  sheet(`<figure class="frase">${LOGO_ALMA.replace('class="auth-logo"', 'class="frase-logo"')}
+    <blockquote>${esc(f.texto)}</blockquote>
+    <figcaption><b>${esc(f.autor)}</b>${f.fonte ? `<span>${esc(f.fonte)}</span>` : ""}</figcaption></figure>
+    <div class="btns"><button class="btn ghost" data-close>Fechar</button></div>`);
+}
 function viewHoje(){
   const n = now(), cur = currentClass(), hoje = todayClasses().filter(a => a.ini > n);
   const estado = cur ? "" : hoje.length ? `Sua aula hoje é às ${hh(hoje[0].ini)}.` : "Hoje você não tem aula.";
@@ -812,6 +829,7 @@ function viewHoje(){
     <button class="li" data-go="agenda"><span class="ind"></span><span class="tnum">${livre() ? "Plano livre: marque as aulas que quiser" : repoLivre() ? "Reposições sem limite" : ac === 1 ? "1 reposição disponível" : `${ac} reposições disponíveis`}</span></button>
     ${evs.map(ev => `<button class="li" data-ev="${ev.id}"><span class="ind n"></span><span>${esc(ev.titulo)}</span><span class="end tnum">${WDS[ev.ini.getDay()]} ${dm(ev.ini)}${evs.length > 1 ? `, ${hh(ev.ini)}` : ""}</span></button>`).join("")}
     ${linhasAnivSemana()}
+    ${linhaFrase()}
   </div>
   ${botaoRecado()}`;
 }
@@ -850,6 +868,7 @@ function viewHojeV(){
   <div class="list">
     ${evs.map(ev => `<button class="li" data-ev="${ev.id}"><span class="ind n"></span><span>${esc(ev.titulo)}</span><span class="end tnum">${WDS[ev.ini.getDay()]} ${dm(ev.ini)}${evs.length > 1 ? `, ${hh(ev.ini)}` : ""}</span></button>`).join("")}
     ${linhasAnivSemana()}
+    ${linhaFrase()}
   </div>`;
 }
 function viewAgendaV(){
@@ -3455,6 +3474,7 @@ function bind(){
   $$("#view [data-day]").forEach(b => b.onclick = () => recessoDe(b.dataset.day) ? sheetRecesso(b.dataset.day) : S.visitante ? sheetDiaV(b.dataset.day) : sheetDia(b.dataset.day));
   const vf = $("#voltarFixos"); if(vf) vf.onclick = sheetVoltar;
   bindAniv();
+  const fb = $("#fraseBtn"); if(fb) fb.onclick = sheetFrase;
   const lb = $("#liveBtn"); if(lb) lb.onclick = sheetPessoas;
   const db = $("#desmBtn"); if(db) db.onclick = () => { const a = S.agenda.find(x => x.aula_id === db.dataset.aula); a && sheetDesmarcar(a); };
   const p = $("#prevM"), n = $("#nextM");

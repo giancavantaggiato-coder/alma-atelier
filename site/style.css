@@ -1234,3 +1234,11 @@ body.c-desk .sheet .in{max-width:620px;border-radius:20px 20px 0 0}
 .grid > .cell.recesso:nth-child(7n), .grid > .cell.recesso:has(+ :not(.recesso)), .grid > .cell.recesso:last-child{border-top-right-radius:var(--s2);border-bottom-right-radius:var(--s2)}
 .lg.recesso{width:14px;height:10px;border-radius:3px;background:color-mix(in srgb, var(--line) 70%, transparent);vertical-align:middle}
 .aglegenda .lg.recesso{margin-right:var(--s1)}
+
+/* frase do dia (folha) */
+.frase{margin:var(--s4) 0 var(--s5);display:flex;flex-direction:column}
+.frase-logo{width:88px;height:auto;display:block}
+.frase blockquote{margin:var(--s7) 0 var(--s5);font-size:var(--t-h4);line-height:36px;font-weight:500;letter-spacing:-.02em;text-wrap:balance}
+.frase figcaption{display:flex;flex-direction:column;font-size:var(--t-body)}
+.frase figcaption b{font-weight:500}
+.frase figcaption span{font-size:var(--t-body-s);color:var(--muted)}
