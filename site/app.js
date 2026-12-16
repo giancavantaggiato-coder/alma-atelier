@@ -774,11 +774,11 @@ function linhaRitmo(){
   const t = textoRitmo(e);
   return `<p class="ritmo-falta">${t.titulo}. ${t.texto}</p>`;
 }
-/* ---------- frase do dia: última linha do Hoje, abre numa folha ---------- */
+/* ---------- um pensamento: bloco na página Você, muda todo dia, abre numa folha ---------- */
 const fraseId = () => (S.aluno && S.aluno.id) || (S.visitante && S.visitante.id) || "alma";
 const fraseLida = v => { try{ const k = "alma-frase-lida"; if(v === undefined) return localStorage.getItem(k) === dkey(now()); localStorage.setItem(k, dkey(now())); }catch(_){} return !!v; };
-function linhaFrase(){
-  return `<button class="li" id="fraseBtn"><span class="ind${fraseLida() ? " n" : ""}"></span>Frase do dia<span class="end">${esc(fraseDoDia(fraseId(), now()).autor)}</span></button>`;
+function blocoFrase(){
+  return `<button class="tile wide pensa" id="fraseBtn"><span class="tl"><span class="tt">Um pensamento</span><span class="ind${fraseLida() ? " n" : ""}"></span></span><span class="pensa-de">${esc(fraseDoDia(fraseId(), now()).autor)}</span></button>`;
 }
 function sheetFrase(){
   const f = fraseDoDia(fraseId(), now());
@@ -829,7 +829,6 @@ function viewHoje(){
     <button class="li" data-go="agenda"><span class="ind"></span><span class="tnum">${livre() ? "Plano livre: marque as aulas que quiser" : repoLivre() ? "Reposições sem limite" : ac === 1 ? "1 reposição disponível" : `${ac} reposições disponíveis`}</span></button>
     ${evs.map(ev => `<button class="li" data-ev="${ev.id}"><span class="ind n"></span><span>${esc(ev.titulo)}</span><span class="end tnum">${WDS[ev.ini.getDay()]} ${dm(ev.ini)}${evs.length > 1 ? `, ${hh(ev.ini)}` : ""}</span></button>`).join("")}
     ${linhasAnivSemana()}
-    ${linhaFrase()}
   </div>
   ${botaoRecado()}`;
 }
@@ -868,7 +867,6 @@ function viewHojeV(){
   <div class="list">
     ${evs.map(ev => `<button class="li" data-ev="${ev.id}"><span class="ind n"></span><span>${esc(ev.titulo)}</span><span class="end tnum">${WDS[ev.ini.getDay()]} ${dm(ev.ini)}${evs.length > 1 ? `, ${hh(ev.ini)}` : ""}</span></button>`).join("")}
     ${linhasAnivSemana()}
-    ${linhaFrase()}
   </div>`;
 }
 function viewAgendaV(){
@@ -927,6 +925,7 @@ function viewVoceV(){
   </header>
   <section class="tile wide v-aviso" style="margin-top:var(--s6)"><div class="tl"><h2 class="tt">Acesso reduzido</h2><span class="chip">${rotuloV()}</span></div>
     <p class="sub">Você vê a agenda do atelier (quantos alunos vêm em cada dia) e os eventos. ${S.visitante.vinculo === "pausado" ? "Você também participa dos eventos e pode colocar sua foto e capa. Marcar aulas e ter reposições voltam quando a sua matrícula for reativada." : "Você também pode se inscrever nos eventos. Para marcar aulas e ter reposições, é só voltar às aulas."}</p></section>
+  <div class="tiles pensa-v">${blocoFrase()}</div>
   <div class="list ajustes">
     ${linhaAniv()}
     ${linhaTema()}
@@ -2120,6 +2119,7 @@ function viewVoce(){
       <div class="tv${turmas.length > 2 ? " tv-s" : ""}">${livre() && !turmas.length ? "Avulsos" : turmas.length ? turmas.slice().sort((x,y) => ((x.dia_semana+6)%7) - ((y.dia_semana+6)%7) || String(x.inicio).localeCompare(String(y.inicio))).map(t => cap1(WDS[t.dia_semana])).join(", ") : "—"}</div>
       ${quinzenal() ? `<p class="ts">Semana sim, semana não</p>` : ""}
     </section>
+    ${blocoFrase()}
   </div>
   ${blocoPedido()}
   <div class="list ajustes">
