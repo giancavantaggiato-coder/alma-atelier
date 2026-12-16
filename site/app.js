@@ -780,6 +780,26 @@ function blocoFrase(){
   const f = fraseDoDia(fraseId(), now());
   return `<figure class="tile wide frase"><blockquote>${esc(f.texto)}</blockquote><figcaption>${esc(f.autor)}</figcaption></figure>`;
 }
+/* no admin dá para passar as frases; a escolhida fica até virar o dia */
+const diaFrase = () => Math.round(Date.UTC(now().getFullYear(), now().getMonth(), now().getDate()) / 864e5);
+function fraseEq(passo){
+  const hoje = dkey(now()), n = FRASES.length; let i = S.fraseEq && S.fraseEq.dia === hoje ? S.fraseEq.i : null;
+  if(i === null){ try{ const g = JSON.parse(localStorage.getItem("alma-frase-admin") || "null"); if(g && g.dia === hoje && FRASES[g.i]) i = g.i; }catch(_){} }
+  if(i === null) i = diaFrase() % n;
+  if(passo){ i = (i + passo + n) % n; try{ localStorage.setItem("alma-frase-admin", JSON.stringify({ dia:hoje, i })); }catch(_){} }
+  S.fraseEq = { dia:hoje, i };
+  return FRASES[i];
+}
+function blocoFraseEq(){
+  const f = fraseEq();
+  return `<figure class="tile wide frase frase-eq" id="fraseEq"><blockquote aria-live="polite">${esc(f[0])}</blockquote><div class="frase-pe"><figcaption>${esc(f[1])}</figcaption><button class="iconbtn" data-frase="-1" aria-label="Frase anterior">${CHEV_L}</button><button class="iconbtn" data-frase="1" aria-label="Próxima frase">${CHEV_R}</button></div></figure>`;
+}
+function ligarFraseEq(){
+  document.querySelectorAll("#fraseEq [data-frase]").forEach(b => b.onclick = () => {
+    const f = fraseEq(+b.dataset.frase);
+    $("#fraseEq blockquote").textContent = f[0]; $("#fraseEq figcaption").textContent = f[1];
+  });
+}
 function viewHoje(){
   const n = now(), cur = currentClass(), hoje = todayClasses().filter(a => a.ini > n);
   const estado = cur ? "" : hoje.length ? `Sua aula hoje é às ${hh(hoje[0].ini)}.` : "Hoje você não tem aula.";
@@ -1889,6 +1909,7 @@ function viewPainel(){
     <div class="stat"><b class="tnum">${p.usam_app ?? "—"}</b><span>usam<br>o app</span></div>
     <div class="stat"><b class="tnum">${p.aulas_semana ?? "—"}</b><span>aulas<br>nesta semana</span></div>
   </div>
+  <div class="tiles">${blocoFraseEq()}</div>
   <div class="list">
     <button class="li" id="pnPedidos"><span class="ind ${np ? "" : "n"}"></span>Pedidos de mudança<span class="end tnum">${np ? `${np} aguardando` : "nenhum"}</span></button>
     <button class="li" id="pnEmails"><span class="ind n"></span>Adicionar alunos por e-mail</button>
@@ -3472,6 +3493,7 @@ function bind(){
   if(n) n.onclick = () => { S.mes = new Date(S.mes.getFullYear(), S.mes.getMonth()+1, 1); render(); };
   const ci = $("#capaIn"); if(ci) ci.onchange = () => uploadFoto(ci, "capa");
   const ai = $("#avIn"); if(ai) ai.onchange = () => uploadFoto(ai, "avatar");
+  ligarFraseEq();
   const sair = $("#sair"); if(sair) sair.onclick = () => S.comoAluno ? trocarModoAluno(false) : sb.auth.signOut();
   const ts = $("#trocarSenha"); if(ts) ts.onclick = () => S.comoAluno ? toast("No modo aluno a senha não muda") : abrirTrocaSenha();
   const pm = $("#pedMudar"); if(pm) pm.onclick = sheetMudanca;

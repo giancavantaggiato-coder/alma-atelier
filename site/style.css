@@ -1239,3 +1239,9 @@ body.c-desk .sheet .in{max-width:620px;border-radius:20px 20px 0 0}
 .tile.frase{min-height:0;gap:var(--s3);margin:0}
 .frase blockquote{margin:0;font-size:var(--t-title);line-height:26px;font-weight:500;letter-spacing:-.01em;text-wrap:pretty}
 .frase figcaption{font-size:var(--t-body-s);color:var(--muted)}
+.frase-eq{padding-bottom:var(--s2)}
+.frase-eq blockquote{min-height:78px}
+.frase-pe{display:flex;align-items:center}
+.frase-pe figcaption{flex:1;min-width:0}
+.frase-pe .iconbtn:last-child{margin-right:calc(-1 * var(--s3))}
+.frase-pe svg{width:20px;height:20px}

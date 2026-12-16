@@ -112,6 +112,7 @@ O login é por código de 6 dígitos (e não por link) justamente para funcionar
 
 ## Frase na página Você
 - Bloco na página Você do aluno (e do acesso reduzido), antes dos ajustes: só a frase e o autor, sem título e sem abrir nada.
+- No admin, o mesmo bloco fica na página Você, com setas para passar as frases (a escolhida fica até virar o dia, só naquele aparelho). Não muda nada para os alunos. Começa na mesma frase do widget.
 - Acervo em `site/frases.js` (90 frases com origem conferida, tradução livre: artes plásticas, cinema, música, literatura, fotografia, teoria e cozinha). Cada aluno vê uma por dia, diferente dos outros: a posição sai do id da pessoa e da data, sem nada no banco. Com gente nova, duas pessoas podem coincidir; nesse caso, trocar `FRASE_SAL`.
 
 ## Central (oculta)
