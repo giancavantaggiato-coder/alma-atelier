@@ -116,7 +116,7 @@ const FRASES = [
   ["Ao pintar a paisagem, a ideia vem antes do pincel.", "Wang Wei", "Tratado da paisagem, atribuído"],
   ["Criar é, basicamente, formar. É poder dar forma a algo novo.", "Fayga Ostrower", "Criatividade e processos de criação, 1977"],
   ["O amor e o prazer ensinam melhor a pintar do que a obrigação.", "Albrecht Dürer", "Em The Mind of the Artist, 1909"],
-  ["A Arte precisa fazer de tudo um olho, no qual a alma se revela.", "G. W. F. Hegel", "Cursos de estética, 1835"],
+  ["A Arte faz de cada ponto da superfície um olho, e é no olho que a alma aparece.", "G. W. F. Hegel", "Cursos de estética, 1835"],
   ["Sem experimentação não há descoberta, e sem descoberta não há renovação.", "László Moholy-Nagy", "Vision in Motion"],
   ["Só concebe e compõe quem vê, de uma vez, o todo diante de si.", "Henry Fuseli", "Em The Mind of the Artist, 1909"],
   ["Será que só devemos olhar as flores em plena floração e a lua em céu limpo?", "Yoshida Kenkō", "Tsurezuregusa, 137, século XIV"],
