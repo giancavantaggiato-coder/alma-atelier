@@ -113,7 +113,7 @@ O login é por código de 6 dígitos (e não por link) justamente para funcionar
 ## Frase na página Você
 - Bloco na página Você do aluno (e do acesso reduzido), antes dos ajustes: só a frase e o autor, sem título e sem abrir nada.
 - No admin, o mesmo bloco fica na página Você, com setas para passar as frases (a escolhida fica até virar o dia, só naquele aparelho). Não muda nada para os alunos. Começa na mesma frase do widget.
-- Acervo em `site/frases.js` (152 frases, tradução livre). Critério para entrar: a frase se sustenta sozinha, sem precisar da história por trás, não é só biografia nem presa à sua época, e inspira ou faz pensar quem desenha, pinta ou esculpe. Parte das frases de 16/12/2026 é bem documentada, mas sem a fonte aberta. Cada aluno vê uma por dia, diferente dos outros: a posição sai do id da pessoa e da data, sem nada no banco. Com gente nova, duas pessoas podem coincidir; nesse caso, trocar `FRASE_SAL`.
+- Acervo em `site/frases.js` (164 frases, tradução livre). Critério para entrar: a frase se sustenta sozinha, sem precisar da história por trás, não é só biografia nem presa à sua época, e inspira ou faz pensar quem desenha, pinta ou esculpe. Parte das frases de 16/12/2026 é bem documentada, mas sem a fonte aberta. Cada aluno vê uma por dia, diferente dos outros: a posição sai do id da pessoa e da data, sem nada no banco. Com gente nova, duas pessoas podem coincidir; nesse caso, trocar `FRASE_SAL`.
 
 ## Central (oculta)
 - Escondida desde 16/12/2026: some o menu e o bloco no Hoje. Código e dados continuam. Para voltar, `CENTRAL_OCULTA = false` em `site/app.js`.
