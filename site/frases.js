@@ -12,6 +12,7 @@ const FRASES = [
   ["A árvore que enche os braços nasceu do menor broto.", "Laozi", "Tao Te Ching, 64"],
   ["A necessidade cria a forma.", "Wassily Kandinsky", "Sobre a questão da forma, 1912"],
   ["O ato criador não é realizado só pelo artista.", "Marcel Duchamp", "O ato criador, 1957"],
+  ["As árvores são a veste da montanha, e a montanha é a ossatura das árvores.", "Wang Wei", "Fórmulas para a paisagem, atribuído"],
   ["Cores e formas afirmam com mais precisão do que palavras.", "Georgia O'Keeffe", "Some Memories of Drawings, 1976"],
   ["O bambu que está na minha mente já não é o bambu que está diante dos meus olhos.", "Zheng Xie", "Inscrições sobre orquídeas e bambus, século XVIII"],
   ["O primeiro mérito de uma pintura é ser uma festa para os olhos.", "Eugène Delacroix", "Diário, 1863"],
@@ -29,6 +30,7 @@ const FRASES = [
   ["O objetivo da Arte é criar uma realidade da mesma intensidade, e não reproduzir a realidade.", "Alberto Giacometti", ""],
   ["Procuro um único som, tão forte que possa enfrentar o silêncio.", "Toru Takemitsu", "Confronting Silence"],
   ["Discípulos, dou-lhes toda a Arte da escultura quando lhes digo: desenhem!", "Donatello", "Em The Mind of the Artist, 1909"],
+  ["Na natureza encontramos paz e silêncio. Penso que a grande Arte deve ser assim.", "Yone Noguchi", "The Spirit of Japanese Art, 1915"],
   ["A maturidade não é algo que se possa forçar.", "Shen Zongqian", "A Arte da pintura, 1781"],
   ["Na natureza, a cor existe tão pouco quanto a linha. Só há luz e sombra.", "Francisco de Goya", "Em The Mind of the Artist, 1909"],
   ["Ser artista é nunca desviar os olhos.", "Akira Kurosawa", "Cinema"],
@@ -46,6 +48,7 @@ const FRASES = [
   ["Não imite, não siga os outros. Você estará sempre atrás deles.", "Camille Corot", "Em The Mind of the Artist, 1909"],
   ["Escolha um tema e trabalhe nele até a exaustão.", "Dorothea Lange", "Fotografia"],
   ["O que seria a vida se não ousássemos pôr mãos à obra?", "Vincent van Gogh", "Carta a Theo, 1881"],
+  ["O artista é só uma espécie de porco farejando trufas.", "Igor Stravinsky", "Música, 1962"],
   ["Desejei deter toda a beleza que passava diante de mim.", "Julia Margaret Cameron", "Annals of My Glass House, 1874"],
   ["Na mente do principiante há muitas possibilidades. Na do especialista, poucas.", "Shunryū Suzuki", "Mente zen, mente de principiante, 1970"],
   ["Não há regras. É assim que a Arte nasce, é assim que as descobertas acontecem.", "Helen Frankenthaler", ""],
@@ -63,6 +66,7 @@ const FRASES = [
   ["O que nos cabe é a curiosidade e a atenção.", "John Cage", "Conversas com Richard Kostelanetz, 1988"],
   ["Antes de começar a esculpir, a ideia precisa estar quase completa.", "Barbara Hepworth", ""],
   ["As obras falarão por si.", "Artemisia Gentileschi", "Carta a Antonio Ruffo, 1649"],
+  ["As coisas são mundos inteiros, com seus ritmos e suas órbitas.", "Naum Gabo", "Manifesto Realista, 1920"],
   ["O título de artista, ninguém nos dá. Nós o tomamos.", "Louise Nevelson", ""],
   ["Ser absolutamente igual aos antigos é não se parecer em nada com eles.", "Dong Qichang", "Citado por Yuan Hongdao"],
   ["A câmera é um instrumento que ensina a ver sem câmera.", "Dorothea Lange", "Fotografia"],
@@ -80,6 +84,7 @@ const FRASES = [
   ["Não pinto as coisas. Pinto apenas as diferenças entre as coisas.", "Henri Matisse", ""],
   ["Para falar do infinito, o artista mostra o finito.", "Andrei Tarkovsky", "Esculpir o tempo, 1986"],
   ["Dizer ao pintor que tome a natureza como ela é equivale a dizer ao pianista que se sente no piano.", "James McNeill Whistler", "Ten O'Clock, 1885"],
+  ["Quem faz coisas belas precisa viver num lugar belo.", "William Morris", "Em The Mind of the Artist, 1909"],
   ["Temos que voltar ao próprio material, ao seu estado original.", "Anni Albers", "Work with Material, 1937"],
   ["Dê valor não ao que você criou, mas ao que aprendeu.", "Vernon Blake", "The Art and Craft of Drawing"],
   ["Nem devagar demais, nem depressa demais. A mente e a mão precisam estar de acordo.", "Zhuangzi", "Zhuangzi, 13, fala do carpinteiro de rodas"],
@@ -97,6 +102,7 @@ const FRASES = [
   ["Não fosse pelas sombras, não haveria beleza.", "Jun'ichirō Tanizaki", "Em louvor da sombra, 1933"],
   ["Minha ambição se limita a captar algo do que passa.", "Berthe Morisot", "Correspondência"],
   ["Cada material tem uma natureza própria.", "Ruth Asawa", ""],
+  ["Não posso colar no meu rosto as barbas dos antigos.", "Shitao", "Discurso sobre a pintura"],
   ["Não é preciso ter pressa. Não é preciso brilhar. Basta ser quem se é.", "Virginia Woolf", "Um teto todo seu, 1929"],
   ["Nunca pinte um tema que não chame, com insistência, os seus olhos e o seu coração.", "Camille Corot", "Em The Mind of the Artist, 1909"],
   ["Para mim, tudo está na concepção.", "Henri Matisse", "Notas de um pintor, 1908"],
@@ -114,6 +120,7 @@ const FRASES = [
   ["Toda forma no mundo diz alguma coisa.", "Wassily Kandinsky", "Do espiritual na Arte, 1911"],
   ["A Arte não é um passeio.", "Jean-François Millet", "Em The Mind of the Artist, 1909"],
   ["Cada esforço, por mais fugaz que pareça, é um elo na corrente do seu progresso.", "Kimon Nicolaïdes", "The Natural Way to Draw, 1941"],
+  ["Criar é não copiar.", "Jacques Maximin", "Cozinha"],
   ["O Desenho não é a forma, é a maneira de ver a forma.", "Edgar Degas", "Segundo Paul Valéry, 1935"],
   ["A intensidade com que um tema é apreendido: é isso que faz a beleza na Arte.", "Paula Modersohn-Becker", "Diário, 1899"],
   ["Enquanto você estiver trabalhando, estará melhorando.", "Charles Keene", "Em The Mind of the Artist, 1909"],
@@ -131,6 +138,7 @@ const FRASES = [
   ["O maior prazer do mundo, para mim, é ver algo e depois traduzir como o vejo.", "Ellsworth Kelly", ""],
   ["Faço a mesma coisa muitas vezes, melhorando pouco a pouco.", "Jiro Ono", "Cozinha"],
   ["Mestre não é quem sempre ensina, mas quem de repente aprende.", "João Guimarães Rosa", "Grande sertão: veredas, 1956"],
+  ["Para ser um artista, não basta aprender certas coisas e adquirir técnicas e métodos.", "Andrei Tarkovsky", "Esculpir o tempo, 1986"],
   ["O que espero de uma obra de Arte é que ela me surpreenda.", "Jean Dubuffet", ""],
   ["Aprenda algo, aplique, passe adiante.", "Ruth Asawa", ""],
   ["Toda Arte é resultado de se ter estado em perigo.", "Rainer Maria Rilke", "Cartas sobre Cézanne, 1907"],
@@ -148,7 +156,7 @@ const FRASES = [
   ["Quem julga uma pintura pela semelhança pensa como uma criança.", "Su Shi", "Século XI"],
   ["Vou lhe mostrar o que uma mulher sabe fazer.", "Artemisia Gentileschi", "Carta a Antonio Ruffo, 1649"],
 ];
-const FRASE_SAL = "11";
+const FRASE_SAL = "2";
 function fraseDoDia(id, d = new Date()){
   let h = 2166136261;
   for(const c of FRASE_SAL + id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
